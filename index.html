@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://lispcraft-visitor-7820869740.asia-northeast3.run.app/api/cad/trial/calculate; base-uri 'none'; form-action 'none'">
 <title>LispCraft CAD 1.9.47 · 기본판</title>
 <style>
 *{box-sizing:border-box}:root{color-scheme:dark;--top:#2c3038;--panel:#252a32;--frame:#3a424e;--field:#191e25;--text:#e5eaf0;--muted:#aeb9c6;--blue:#60b6ff}
@@ -17963,6 +17963,7 @@ let ribbonGroups;
 function isNativeCommand(key){return commands.has(key)||directUiCommands.includes(key);}
 function normalizeUserTarget(raw){
  const text=String(raw??'').trim().toUpperCase();
+ if(['`TA','`CA'].includes(text))return text;
  if(text.startsWith('LISP:')&&userShortcutName.test(text.slice(5)))return text;
  const key=text.replace(/^CAD:/,'');
  if(!userShortcutName.test(key)||(!isNativeCommand(key)||commands.get(key)?.internal))throw Error('기본 명령 이름 또는 LISP:명령 형태로 입력하세요.');
@@ -18796,6 +18797,7 @@ function submit(external){
  const prefix=s?/^(?:[_.]|_\.|\._)(?=-?[A-Z][A-Z0-9_-]*$)/.exec(key)?.[0]:null;
  const request=s?(prefix?'CAD:'+key.slice(prefix.length):resolveUserCommand(key)):lastCommand;
  if(!request)return;
+ if(window.lispCraftVisitorCommand?.(request)){lastCommand=request;return;}
  const explicitLisp=request.startsWith('LISP:'),explicitCad=request.startsWith('CAD:');
  const exact=explicitLisp||explicitCad?request.slice(request.indexOf(':')+1):request;
  const command=commandNames.get(exact)??aliases[exact]??exact;
@@ -19233,7 +19235,7 @@ for(const [key,label] of Object.entries(SNAP_NAMES)){if(key==='NON')continue;con
 document.querySelectorAll('.tool').forEach(b=>b.onclick=()=>{if(b.dataset.mode==='SEL')endCommand();else startCommand(b.dataset.mode);});
 document.querySelectorAll('.exec').forEach(b=>b.onclick=()=>{try{run(b.dataset.command)}catch(e){err(e.message)}});
 window.addEventListener('keydown',e=>{
- if($('site-info-dialog').open||$('drawing-unit-dialog').open||$('dim-ref-dialog').open)return;
+ if($('site-info-dialog').open||$('drawing-unit-dialog').open||$('dim-ref-dialog').open||$('visitor-calc-dialog')?.open)return;
  if(e.isComposing)return;
  if(['text-translate-dialog','multiline-dialog','lisp-dcl-dialog','appload-dialog','save-dialog','profile-dialog','support-dialog','commands-dialog','ui-layout-dialog','ini-dialog','history-dialog','snap-dialog','snap-menu'].some(id=>$(id)?.open)){
   if(e.key==='F2'&&$('history-dialog').open){e.preventDefault();showCommandHistory(false);}
@@ -19514,4 +19516,4 @@ setProps(propertiesOpen);new ResizeObserver(resize).observe(cv);resize();reset([
  refresh();
 })();
 
-</script></html>
+</script><script src="./visitor-commands.js" data-endpoint="https://lispcraft-visitor-7820869740.asia-northeast3.run.app/api/cad/trial/calculate"></script></html>
