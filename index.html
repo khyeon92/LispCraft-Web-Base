@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="ko">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://lispcraft-visitor-7820869740.asia-northeast3.run.app/api/cad/trial/calculate; base-uri 'none'; form-action 'none'">
-<title>LispCraft CAD 1.9.47 · 기본판</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>LispCraft CAD 1.9.47 · 2026.12.13 공개판</title>
 <style>
 *{box-sizing:border-box}:root{color-scheme:dark;--top:#2c3038;--panel:#252a32;--frame:#3a424e;--field:#191e25;--text:#e5eaf0;--muted:#aeb9c6;--blue:#60b6ff}
 body{margin:0;height:100vh;height:100dvh;color:var(--text);background:#181c22;display:flex;flex-direction:column;overflow:hidden;font:13px "Malgun Gothic",system-ui,sans-serif}
@@ -975,7 +975,10 @@ dialog{background:#282f39;color:#edf6ff;border:1px solid #586779;border-radius:6
 <dialog id="site-info-dialog" aria-labelledby="site-info-title">
  <div style="max-width:36rem">
   <h2 id="site-info-title">서비스 정보 · 데이터 안내</h2>
-  <p><strong>도면</strong> · 열어 본 도면은 브라우저에서 처리하며 서버로 보내지 않습니다. 이 기본판은 리습 실행을 제공하지 않습니다.</p>
+  <p>2026.12.13 공개판</p>
+  <p><strong>도면</strong> · 일반 편집과 도면 파일 처리는 브라우저에서 진행합니다. 도면 파일을 서버로 보내지 않습니다.</p>
+  <p><strong>계산 명령</strong> · 리습 계산 명령은 로그인 연동을 확인한 뒤 다시 제공합니다. 백틱 없는 TA는 기존 문자 정렬입니다.</p>
+  <p><strong>미지원</strong> · 이 공개판에서는 APPLOAD와 자동전개를 사용할 수 없습니다.</p>
   <p><strong>내 설정</strong> · 별칭, 화면 배치와 일부 LISP 설정은 이 기기의 브라우저에 남습니다. 사이트 데이터를 지우면 저장한 설정이 사라질 수 있으니 필요한 설정은 먼저 내보내세요.</p>
   <p><strong>계정과 동기화</strong> · 현재 회원가입이나 Google Drive 연동을 제공하지 않습니다.</p>
   <p><strong>웹 호스팅</strong> · GitHub Pages는 보안을 위해 접속 IP 주소를 기록·저장한다고 안내합니다.
@@ -11217,7 +11220,12 @@ const lcEnglish=Object.freeze({
  "여러 줄 문자": "Multiline Text",
  "서비스 정보 · 데이터 안내": "About This App and Your Data",
  "도면": "Drawings",
- "· 열어 본 도면은 브라우저에서 처리하며 서버로 보내지 않습니다. 이 기본판은 리습 실행을 제공하지 않습니다.": "· Drawings are processed in your browser and are not sent to a server. This edition does not run LISP.",
+ "2026.12.13 공개판": "2026.12.13 public release",
+ "· 일반 편집과 도면 파일 처리는 브라우저에서 진행합니다. 도면 파일을 서버로 보내지 않습니다.": "· Basic editing and drawing file processing run in your browser. Drawing files are not sent to a server.",
+ "· 리습 계산 명령은 로그인 연동을 확인한 뒤 다시 제공합니다. 백틱 없는 TA는 기존 문자 정렬입니다.": "· LISP calculation commands will return once sign-in integration is verified. Plain TA still aligns text.",
+ "· 이 공개판에서는 APPLOAD와 자동전개를 사용할 수 없습니다.": "· APPLOAD and automatic unfolding are not available in this public edition.",
+ "계산 명령": "Calculation commands",
+ "미지원": "Not available",
  "내 설정": "Your settings",
  "· 별칭, 화면 배치와 일부 LISP 설정은 이 기기의 브라우저에 남습니다. 사이트 데이터를 지우면 저장한 설정이 사라질 수 있으니 필요한 설정은 먼저 내보내세요.": "· Aliases, layout, and some LISP settings stay in this browser. Export any settings you want to keep before clearing site data.",
  "계정과 동기화": "Accounts and sync",
@@ -18797,7 +18805,9 @@ function submit(external){
  const prefix=s?/^(?:[_.]|_\.|\._)(?=-?[A-Z][A-Z0-9_-]*$)/.exec(key)?.[0]:null;
  const request=s?(prefix?'CAD:'+key.slice(prefix.length):resolveUserCommand(key)):lastCommand;
  if(!request)return;
- if(window.lispCraftVisitorCommand?.(request)){lastCommand=request;return;}
+ if(request==="`TA"||request==="`CA"){
+  err(lcPair('리습 계산은 로그인 연동 후 제공됩니다.','LISP calculations will be available after sign-in integration.'));return;
+ }
  const explicitLisp=request.startsWith('LISP:'),explicitCad=request.startsWith('CAD:');
  const exact=explicitLisp||explicitCad?request.slice(request.indexOf(':')+1):request;
  const command=commandNames.get(exact)??aliases[exact]??exact;
@@ -19235,7 +19245,7 @@ for(const [key,label] of Object.entries(SNAP_NAMES)){if(key==='NON')continue;con
 document.querySelectorAll('.tool').forEach(b=>b.onclick=()=>{if(b.dataset.mode==='SEL')endCommand();else startCommand(b.dataset.mode);});
 document.querySelectorAll('.exec').forEach(b=>b.onclick=()=>{try{run(b.dataset.command)}catch(e){err(e.message)}});
 window.addEventListener('keydown',e=>{
- if($('site-info-dialog').open||$('drawing-unit-dialog').open||$('dim-ref-dialog').open||$('visitor-calc-dialog')?.open)return;
+ if($('site-info-dialog').open||$('drawing-unit-dialog').open||$('dim-ref-dialog').open)return;
  if(e.isComposing)return;
  if(['text-translate-dialog','multiline-dialog','lisp-dcl-dialog','appload-dialog','save-dialog','profile-dialog','support-dialog','commands-dialog','ui-layout-dialog','ini-dialog','history-dialog','snap-dialog','snap-menu'].some(id=>$(id)?.open)){
   if(e.key==='F2'&&$('history-dialog').open){e.preventDefault();showCommandHistory(false);}
@@ -19516,4 +19526,4 @@ setProps(propertiesOpen);new ResizeObserver(resize).observe(cv);resize();reset([
  refresh();
 })();
 
-</script><script src="./visitor-commands.js" data-endpoint="https://lispcraft-visitor-7820869740.asia-northeast3.run.app/api/cad/trial/calculate"></script></html>
+</script></html>
