@@ -1,0 +1,21 @@
+#lc-login-dialog {
+ box-sizing:border-box; width:min(24rem,calc(100vw - 28px)); max-height:calc(100dvh - 28px);
+ min-width:0; margin:auto; padding:0 16px 15px; overflow:auto; border:1px solid #475361; border-radius:4px;
+ background:#242a32; color:#eef0f3; box-shadow:0 10px 32px #0006; font:14px/1.48 system-ui,sans-serif;
+}
+#lc-login-dialog::backdrop {background:#10141999}
+#lc-login-dialog header {
+ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:7px 10px 7px 16px;
+ margin:0 -16px 12px; background:#1d2228; border-bottom:1px solid #475361; position:static;
+}
+#lc-login-dialog .lc-login-brand {font-size:.75rem;font-weight:700;letter-spacing:.08em;color:#bec7d2}
+#lc-login-dialog .lc-login-close {height:30px;width:34px;padding:0;border-radius:2px;font-size:20px;color:inherit;background:#282e36}
+#lc-login-dialog h2 {margin:0 0 6px;font-size:1.16rem}
+#lc-login-description {margin:0 0 14px;color:#cbd3de}
+#lc-login-dialog .lc-login-proceed {
+ display:block; width:100%; min-height:40px; border:1px solid #fee500; border-radius:2px;
+ color:#191600; background:#fee500; font-weight:700; padding:6px 10px;
+}
+#lc-login-dialog .lc-login-proceed:hover {background:#f0d800;border-color:#f0d800}
+#lc-login-dialog button:focus-visible {outline:2px solid #9ccbff;outline-offset:3px}
+#lc-login-dialog .lc-login-note {min-height:2.8em; margin:10px 0 0; font-size:.81rem; color:#cbd3de}
