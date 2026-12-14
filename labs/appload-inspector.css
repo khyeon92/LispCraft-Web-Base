@@ -1,0 +1,11 @@
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#15191e;color:#e9edf2;line-height:1.55}
+*{box-sizing:border-box}main{max-width:760px;margin:32px auto;padding:0 18px}
+header p{margin:0;color:#9caab9;letter-spacing:.12em;font-size:.8rem}
+h1{margin:3px 0 12px;font-size:1.8rem}h2{font-size:1rem;margin:0 0 8px}
+section{background:#20262e;border:1px solid #424e5c;border-radius:3px;padding:14px;margin:12px 0}
+section p:last-child{margin-bottom:0}p,dl{margin:8px 0}.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select{background:#2e3945;color:#edf1f6;border:1px solid #5b6a7a;padding:7px 9px;border-radius:2px;font:inherit}
+button:hover{background:#41576c}a{color:#9ed0ff}code,kbd{color:#cce7ff;overflow-wrap:anywhere}dd{margin:0}
+dl div{display:grid;grid-template-columns:8rem 1fr;gap:4px;margin:6px 0}dt{color:#c0c9d3}
+#functions{margin:0;padding-left:1.4rem}#functions:empty::before{content:"아직 표시할 함수가 없습니다.";color:#aab6c2}
+footer{margin:16px 0}

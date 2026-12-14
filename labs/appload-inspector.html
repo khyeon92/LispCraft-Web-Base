@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>APPLOAD 메모리 확인 · LispCraft</title>
+<link rel="stylesheet" href="./appload-inspector.css">
+<script defer src="./appload-inspector.js"></script>
+</head>
+<body>
+<main>
+ <header><p>LISPCRAFT CAD / 확인용</p><h1>APPLOAD 메모리 확인</h1></header>
+ <p>선택한 파일을 이 탭의 메모리에만 읽어 넣습니다. <strong>실행·서버 전송·자동 저장은 하지 않습니다.</strong> 실제 도면이나 비공개 리습 대신 예제를 써도 됩니다.</p>
+ <section aria-labelledby="input_title">
+  <h2 id="input_title">1. 리습 읽기</h2>
+  <div class="controls">
+   <label>파일 인코딩 <select id="enc"><option value="auto">자동 (UTF-8 / CP949)</option><option value="utf-8">UTF-8</option><option value="euc-kr">CP949</option></select></label>
+   <input id="file" type="file" accept=".lsp" hidden>
+   <button type="button" id="load">APPLOAD · 파일 선택</button>
+   <button type="button" id="sample">예제 불러오기</button>
+   <button type="button" id="clear">로드 해제</button>
+  </div>
+  <p id="status" role="status">아직 읽은 파일이 없습니다.</p>
+ </section>
+ <section aria-labelledby="inspect_title">
+  <h2 id="inspect_title">2. 개발자도구에서 확인</h2>
+  <p>이 탭에서 <kbd>F12</kbd> → <strong>Console(콘솔)</strong>을 열고 아래 식을 직접 입력한 뒤 Enter를 누르세요.</p>
+  <dl>
+   <div><dt>파일 원문</dt><dd><code>lspSources[0]?.text</code></dd></div>
+   <div><dt>함수 이름</dt><dd><code>lspSources[0]?.functions</code></dd></div>
+   <div><dt>로드 해제 확인</dt><dd><code>lspSources.length</code> → <code>0</code></dd></div>
+  </dl>
+  <p>Console에 뜨는 데이터는 이 탭의 실행 중 메모리입니다. Sources 탭의 배포 파일 자체가 바뀌는 것은 아닙니다.</p>
+ </section>
+ <section aria-labelledby="names_title"><h2 id="names_title">찾은 함수 이름</h2><ul id="functions"></ul></section>
+ <footer><a href="../">웹캐드 메인으로</a></footer>
+</main>
+</body>
+</html>
