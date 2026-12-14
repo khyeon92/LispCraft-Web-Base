@@ -2,7 +2,7 @@
 <html lang="ko">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>LispCraft CAD 1.9.50 · 2026.12.14 공개판</title>
+<title>LispCraft CAD 1.9.51 · 2026.12.14 공개판</title>
 <style>
 *{box-sizing:border-box}:root{color-scheme:dark;--top:#2c3038;--panel:#252a32;--frame:#3a424e;--field:#191e25;--text:#e5eaf0;--muted:#aeb9c6;--blue:#60b6ff}
 body{margin:0;height:100vh;height:100dvh;color:var(--text);background:#181c22;display:flex;flex-direction:column;overflow:hidden;font:13px "Malgun Gothic",system-ui,sans-serif}
@@ -921,7 +921,7 @@ dialog{background:#282f39;color:#edf6ff;border:1px solid #586779;border-radius:6
 
 </style>
 <header>
-<div class="title"><div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M5 5v14h7m6-14v14m-5-8h9" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="11" r="2.2" fill="#1c518c" stroke="currentColor" stroke-width="1.35"/></svg></div><strong>LispCraft CAD</strong><span class="edition">2D 제도 · 1.9.50</span></div>
+<div class="title"><div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M5 5v14h7m6-14v14m-5-8h9" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="11" r="2.2" fill="#1c518c" stroke="currentColor" stroke-width="1.35"/></svg></div><strong>LispCraft CAD</strong><span class="edition">2D 제도 · 1.9.51</span></div>
 <div class="drafting-band">
 <nav class="ribbon" id="ribbon" aria-label="제도 도구">
 <div class="group" role="group" aria-labelledby="ribbon-label-1"><div class="tools"><button id="new" data-square-tool><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round" focusable="false"><path d="M5 3h9l5 5v13H5zM14 3v5h5M8 14h8m-4-4v8"/></svg></i>새 도면</button><button id="open" data-square-tool><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round" focusable="false"><path d="M3 17V6h7l2 2h8v2M3 18l4-7h15l-4 7z"/></svg></i>열기</button><button id="save" data-square-tool><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round" focusable="false"><path d="M4 4h13l3 3v13H4zM8 4v6h8V4M8 20v-6h8v6"/></svg></i>저장</button><button id="save-as" data-square-tool><i aria-hidden="true"><svg width="1em" height="1em" style="display:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M15 5H5v13m13-9H8v11h11V10zM19 10l-1-1M11 13h4m-4 3h5"/></svg></i>사본 저장</button><button id="undo" data-square-tool><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round" focusable="false"><path d="M4 10h10a5 5 0 0 1 0 10h-2M8 6l-4 4 4 4"/></svg></i>되돌리기</button></div><small id="ribbon-label-1">파일</small></div>
@@ -18496,7 +18496,7 @@ function render(){
  if(drag?.fence&&drag.moved)path([...drag.fence.points,drag.end].map(p=>s2w(...p)),'#56eab1',1.3,[5,4]);
  const cornerStart=overCanvas&&!drag?.pan?(windowStart??job?.need?.corner):windowStart;
  const cornerEnd=windowStart?mouse:cursorPoint();
- const box=(drag?.box||drag?.commandBox)&&drag.moved?{start:drag.start,end:drag.end}:cornerStart&&cornerEnd?{start:w2s(cornerStart),end:w2s(cornerEnd)}:null;
+ const box=(drag?.box||drag?.commandBox)&&drag.moved?{start:drag.existing?w2s(drag.existing):drag.start,end:drag.end}:cornerStart&&cornerEnd?{start:w2s(cornerStart),end:w2s(cornerEnd)}:null;
  if(box){const a=box.start,b=box.end,x=Math.min(a[0],b[0]),y=Math.min(a[1],b[1]),w=Math.abs(a[0]-b[0]),h=Math.abs(a[1]-b[1]);ctx.fillStyle=b[0]<a[0]?'#36cc8c33':'#24abe633';ctx.fillRect(x,y,w,h);ctx.strokeStyle=b[0]<a[0]?'#56eab1':'#52caf1';ctx.strokeRect(x,y,w,h)}
  renderDrawingLabel();
  $('count').textContent='   ·   '+(meta?.viewUnit?meta.viewUnit+' · '+lcUi('읽기 전용'):lcPair('객체 ','Objects: ')+model.length+(meta?.workingUnit?' · '+lcUi(meta.workingUnit===4?'mm 작업':'인치 작업'):''))+lcPair(' / 선택 ',' / Selected: ')+selected.size+(job?.mkApplied?.size?lcPair(' / 마킹 ',' / Marked: ')+job.mkApplied.size:'')+importedPreviewLabel(meta)+(mouse?'   ·   '+pp(snapped??mouse):'');
@@ -18729,6 +18729,7 @@ function stop(){
  $('actions').replaceChildren();cmd.placeholder=lcUi('명령 입력');refreshSnap();
 }
 function cancel(){
+ cancelCanvasGesture();
  if(session?.name==='ARRAYCLASSIC'&&session.stage.startsWith('measure')){
   arrayPanelOpen(session.data);enterStage('dialog');return;
  }
@@ -19007,17 +19008,21 @@ cv.onpointerdown=e=>{
  if(drag)return;
  const q=loc(e);
  const world=s2w(...q),selectingBox=e.button===0&&selecting(),existing=windowStart;
- const firstBlank=selectingBox&&!existing&&!hit(world,afSelectable())&&!(showGrips&&!job&&!session&&gripHit(world));
+ const pick=selectingBox&&!existing?{grip:showGrips&&!job&&!session&&!e.shiftKey?gripHit(world):null,entity:hit(world,afSelectable())}:null;
+ const firstBlank=!!pick&&!pick.grip&&!pick.entity;
  const fence=e.button===0&&stage()?.dragFence?{session,stage:stage(),points:[q]}:null;
- drag={id:e.pointerId,start:q,end:q,pan:e.button!==0,box:selectingBox,firstBlank,fence,
+ drag={id:e.pointerId,start:q,end:q,pan:e.button!==0,box:selectingBox,firstBlank,fence,pick,
+  selectionContext:selectingBox?{session,stage:stage(),job,need:job?.need}:null,
   existing,commandBox:e.button===0&&stage()?.windowStart,button:e.button,old:[ox,oy],moved:false};
- if(firstBlank){
-  windowStart=world;mouse=world;
-  msg('반대쪽 모서리를 지정하세요.');
-  render();
- }
+ // Capture before scheduling paint. A queued fast release can invalidate the
+ // capture request; the bubbling pointerup fallback still owns that gesture.
  try{cv.setPointerCapture(e.pointerId);}
- catch(error){cancelCanvasGesture(e);if(error.name!=='NotFoundError')throw error;}
+ catch(error){if(error.name!=='NotFoundError'&&error.name!=='InvalidStateError'){cancelCanvasGesture(e);throw error;}}
+ if(firstBlank){
+  windowStart=world;mouse=world;overCanvas=true;
+  msg('반대쪽 모서리를 지정하세요.');
+  mouseRender();
+ }
 };
 cv.onpointerenter=()=>{overCanvas=true;mouseRender();};
 cv.onpointerleave=()=>{overCanvas=false;mouseRender();};
@@ -19045,19 +19050,27 @@ cv.onpointermove=e=>{
   else answer([5,mouse]);
  }
 };
-cv.onpointerup=e=>{
+function finishCanvasGesture(e){
  const a=drag;if(!a||a.id!==e.pointerId)return;
  drag=null;
  if(pointerFrame){cancelAnimationFrame(pointerFrame);pointerFrame=0;}
  const q=loc(e);mouse=s2w(...q);err('');
  try{
-  refreshSnap();
-  if(a.firstBlank){
+  if(a.box){
+   const c=a.selectionContext;
+   if(c.session!==session||c.stage!==stage()||c.job!==job||c.need!==job?.need||!selecting())return;
    const distance=Math.hypot(q[0]-a.start[0],q[1]-a.start[1]);
-   // A fast real drag is still a selection. Small jitter keeps two-click selection.
-   if(distance>=6)selectBox(a.start,q,e.shiftKey);
-  }else if(a.box&&a.moved)selectBox(a.existing?w2s(a.existing):a.start,q,e.shiftKey);
-  else if(a.fence&&a.moved){
+   // The release coordinate counts even if the browser supplied no move event.
+   // Small jitter is a click; near an object, pick at the press, not the release.
+   if(a.existing)selectBox(w2s(a.existing),q,e.shiftKey);
+   else if(distance>3)selectBox(a.start,q,e.shiftKey);
+   else if(a.pick?.grip&&!e.shiftKey){
+    pointPulse(a.pick.grip.grip.p);startCommand('GRIP',a.pick.grip);
+   }else if(a.pick?.entity)toggle(a.pick.entity,e.shiftKey);
+   else if(!a.firstBlank)clicked(s2w(...a.start),e.shiftKey);
+  }else{
+   refreshSnap();
+   if(a.fence&&a.moved){
    if(session===a.fence.session&&stage()===a.fence.stage)
     advanceCommand(a.fence.stage.dragFence(session.data,[...a.fence.points,q].map(x=>s2w(...x))));
   }else if(a.commandBox&&a.moved){
@@ -19071,11 +19084,15 @@ cv.onpointerup=e=>{
    const now=performance.now(),at=middleClick;
    if(at&&now-at.time<450&&Math.hypot(q[0]-at.p[0],q[1]-at.p[1])<8){middleClick=null;fit();}
    else middleClick={time:now,p:q};
-  }else middleClick=null;
+   }else middleClick=null;
+  }
  }catch(error){err(error.message);}
- render();
+ // A rapid burst of clicks queues at most one full canvas render per frame.
+ if(a.box)mouseRender();else render();
  if(document.activeElement!==cmd&&!document.querySelector('dialog[open]'))cmd.focus({preventScroll:true});
-};
+}
+cv.onpointerup=finishCanvasGesture;
+window.addEventListener('pointerup',finishCanvasGesture);
 function cancelCanvasGesture(e){
  if(!drag||e?.pointerId!=null&&drag.id!==e.pointerId)return;
  const {firstBlank,id}=drag;drag=null;
@@ -19084,6 +19101,7 @@ function cancelCanvasGesture(e){
  mouseRender();
 }
 cv.onpointercancel=cancelCanvasGesture;
+window.addEventListener('pointercancel',cancelCanvasGesture);
 cv.onlostpointercapture=cancelCanvasGesture;
 window.addEventListener('blur',cancelCanvasGesture);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelCanvasGesture();});
