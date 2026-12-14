@@ -2,7 +2,7 @@
 <html lang="ko">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>LispCraft CAD 1.9.49 · 2026.12.14 공개판</title>
+<title>LispCraft CAD 1.9.50 · 2026.12.14 공개판</title>
 <style>
 *{box-sizing:border-box}:root{color-scheme:dark;--top:#2c3038;--panel:#252a32;--frame:#3a424e;--field:#191e25;--text:#e5eaf0;--muted:#aeb9c6;--blue:#60b6ff}
 body{margin:0;height:100vh;height:100dvh;color:var(--text);background:#181c22;display:flex;flex-direction:column;overflow:hidden;font:13px "Malgun Gothic",system-ui,sans-serif}
@@ -218,6 +218,7 @@ dialog{background:#282f39;color:#edf6ff;border:1px solid #586779;border-radius:6
  
 #drawing-new-tab{color:#b7d8ff}
 @media(max-width:540px){#drawing-strip{flex-wrap:wrap}#drawing-path{order:2;flex:0 1 100%}}
+#lc-account-slot a{color:inherit;text-decoration:none;border:1px solid currentColor;padding:2px 7px;white-space:nowrap}#lc-account-slot a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 </style>
 <style id="lispcraft-workspace-style">
 /* LispCraft Workspace: first-party presentation layer over the 1.9.47 drawing shell.
@@ -920,7 +921,7 @@ dialog{background:#282f39;color:#edf6ff;border:1px solid #586779;border-radius:6
 
 </style>
 <header>
-<div class="title"><div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M5 5v14h7m6-14v14m-5-8h9" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="11" r="2.2" fill="#1c518c" stroke="currentColor" stroke-width="1.35"/></svg></div><strong>LispCraft CAD</strong><span class="edition">2D 제도 · 1.9.49</span></div>
+<div class="title"><div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M5 5v14h7m6-14v14m-5-8h9" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="11" r="2.2" fill="#1c518c" stroke="currentColor" stroke-width="1.35"/></svg></div><strong>LispCraft CAD</strong><span class="edition">2D 제도 · 1.9.50</span></div>
 <div class="drafting-band">
 <nav class="ribbon" id="ribbon" aria-label="제도 도구">
 <div class="group" role="group" aria-labelledby="ribbon-label-1"><div class="tools"><button id="new" data-square-tool><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round" focusable="false"><path d="M5 3h9l5 5v13H5zM14 3v5h5M8 14h8m-4-4v8"/></svg></i>새 도면</button><button id="open" data-square-tool><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round" focusable="false"><path d="M3 17V6h7l2 2h8v2M3 18l4-7h15l-4 7z"/></svg></i>열기</button><button id="save" data-square-tool><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round" focusable="false"><path d="M4 4h13l3 3v13H4zM8 4v6h8V4M8 20v-6h8v6"/></svg></i>저장</button><button id="save-as" data-square-tool><i aria-hidden="true"><svg width="1em" height="1em" style="display:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M15 5H5v13m13-9H8v11h11V10zM19 10l-1-1M11 13h4m-4 3h5"/></svg></i>사본 저장</button><button id="undo" data-square-tool><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round" focusable="false"><path d="M4 10h10a5 5 0 0 1 0 10h-2M8 6l-4 4 4 4"/></svg></i>되돌리기</button></div><small id="ribbon-label-1">파일</small></div>
@@ -935,7 +936,7 @@ dialog{background:#282f39;color:#edf6ff;border:1px solid #586779;border-radius:6
 <div class="title-settings" id="settings-group"><button id="profile" type="button" aria-haspopup="dialog" data-square-tool><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round" focusable="false"><path d="M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6"/></svg></i>설정</button><div class="quick-actions" role="group" aria-label="빠른 도구"><a id="community-open" hidden href="./community/" target="_blank" rel="noopener" title="커뮤니티 · 새 탭">커뮤니티</a><button id="site-info" type="button" aria-haspopup="dialog" data-square-tool><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round" focusable="false"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0zM12 11v6m0-10v1"/></svg></i>정보</button><button id="prop-toggle" data-square-tool><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round" focusable="false"><path d="M3 5h18v14H3zM13 5v14m3-10h2m-2 3h2m-2 3h2"/></svg></i>속성</button></div></div>
 </div>
 <button id="fit" hidden type="button" tabindex="-1">전체 보기</button>
-<div id="drawing-strip" aria-label="현재 도면"><strong id="drawing-name" class="sr-only">새 도면</strong><span id="drawing-tabs" role="group" aria-label="도면 탭"></span><span id="drawing-path"></span><span class="drawing-strip-spacer"></span><button id="drawing-folder" type="button" hidden>폴더 표시</button><button id="drawing-new-tab" type="button" title="같은 창에 새 도면 열기 (N 후 Enter)">＋ 새 CAD 탭</button></div>
+<div id="drawing-strip" aria-label="현재 도면"><strong id="drawing-name" class="sr-only">새 도면</strong><span id="drawing-tabs" role="group" aria-label="도면 탭"></span><span id="drawing-path"></span><span class="drawing-strip-spacer"></span><span id="lc-account-slot"><a href="https://lispcraft-visitor-7820869740.asia-northeast3.run.app/login" target="_blank" rel="noopener noreferrer" title="새 탭에서 로그인합니다. 현재 도면은 그대로 유지됩니다. 리습이 필요한 도면은 먼저 사본으로 저장하세요.">카카오 로그인</a></span><button id="drawing-folder" type="button" hidden>폴더 표시</button><button id="drawing-new-tab" type="button" title="같은 창에 새 도면 열기 (N 후 Enter)">＋ 새 CAD 탭</button></div>
 <div id="personal-tools" role="group" aria-label="내 명령 버튼" hidden></div><input id="dxf" type="file" hidden><input id="profile-file" type="file" accept=".json,application/json" hidden>
 </header>
 <dialog id="dim-ref-dialog" aria-labelledby="dim-ref-title">
@@ -985,10 +986,10 @@ dialog{background:#282f39;color:#edf6ff;border:1px solid #586779;border-radius:6
   <h2 id="site-info-title">서비스 정보 · 데이터 안내</h2>
   <p>2026.12.14 공개판</p>
   <p><strong>도면</strong> · 일반 편집과 도면 파일 처리는 브라우저에서 진행합니다. 도면 파일을 서버로 보내지 않습니다.</p>
-  <p><strong>계산 명령</strong> · 리습 계산 명령은 로그인 연동을 확인한 뒤 다시 제공합니다. 백틱 없는 TA는 기존 문자 정렬입니다.</p>
+  <p><strong>계산 명령</strong> · 카카오 로그인 후 CA 산술, TA 연신율, TAP 기초홀 조회, ROR 미리보기를 사용할 수 있습니다. 백틱 없는 TA는 기존 문자 정렬입니다.</p><p><a href="https://lispcraft-visitor-7820869740.asia-northeast3.run.app/privacy">로그인 개인정보 안내</a></p>
   <p><strong>미지원</strong> · 이 공개판에서는 APPLOAD와 자동전개를 사용할 수 없습니다.</p>
   <p><strong>내 설정</strong> · 별칭, 화면 배치와 일부 LISP 설정은 이 기기의 브라우저에 남습니다. 사이트 데이터를 지우면 저장한 설정이 사라질 수 있으니 필요한 설정은 먼저 내보내세요.</p>
-  <p><strong>계정과 동기화</strong> · 현재 회원가입이나 Google Drive 연동을 제공하지 않습니다.</p>
+  <p><strong>계정과 동기화</strong> · 카카오 로그인만 제공합니다. Google Drive 연동과 유료 결제는 제공하지 않습니다.</p>
   <p><strong>웹 호스팅</strong> · GitHub Pages는 보안을 위해 접속 IP 주소를 기록·저장한다고 안내합니다.
    <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection" target="_blank" rel="noopener noreferrer">GitHub 안내 보기</a></p>
   <details>
@@ -11230,14 +11231,14 @@ const lcEnglish=Object.freeze({
  "도면": "Drawings",
  "2026.12.14 공개판": "2026.12.14 public release",
  "· 일반 편집과 도면 파일 처리는 브라우저에서 진행합니다. 도면 파일을 서버로 보내지 않습니다.": "· Basic editing and drawing file processing run in your browser. Drawing files are not sent to a server.",
- "· 리습 계산 명령은 로그인 연동을 확인한 뒤 다시 제공합니다. 백틱 없는 TA는 기존 문자 정렬입니다.": "· LISP calculation commands will return once sign-in integration is verified. Plain TA still aligns text.",
+ "· 로그인 후 지정된 네 가지 서버 계산을 이용할 수 있습니다. 백틱 없는 TA는 기존 문자 정렬입니다.": "· LISP calculation commands will return once sign-in integration is verified. Plain TA still aligns text.",
  "· 이 공개판에서는 APPLOAD와 자동전개를 사용할 수 없습니다.": "· APPLOAD and automatic unfolding are not available in this public edition.",
  "계산 명령": "Calculation commands",
  "미지원": "Not available",
  "내 설정": "Your settings",
  "· 별칭, 화면 배치와 일부 LISP 설정은 이 기기의 브라우저에 남습니다. 사이트 데이터를 지우면 저장한 설정이 사라질 수 있으니 필요한 설정은 먼저 내보내세요.": "· Aliases, layout, and some LISP settings stay in this browser. Export any settings you want to keep before clearing site data.",
  "계정과 동기화": "Accounts and sync",
- "· 현재 회원가입이나 Google Drive 연동을 제공하지 않습니다.": "· Accounts and Google Drive integration are not currently available.",
+ "· 카카오 로그인만 제공합니다. Google Drive 연동과 유료 결제는 제공하지 않습니다.": "· Accounts and Google Drive integration are not currently available.",
  "웹 호스팅": "Web hosting",
  "· GitHub Pages는 보안을 위해 접속 IP 주소를 기록·저장한다고 안내합니다.": "· GitHub Pages says it logs and stores visitors’ IP addresses for security.",
  "GitHub 안내 보기": "GitHub’s information",
@@ -17979,7 +17980,7 @@ let ribbonGroups;
 function isNativeCommand(key){return commands.has(key)||directUiCommands.includes(key);}
 function normalizeUserTarget(raw){
  const text=String(raw??'').trim().toUpperCase();
- if(['`TA','`CA'].includes(text))return text;
+ if(['`TA','`CA','`TAP','ROR','`ROR'].includes(text))return text;
  if(text.startsWith('LISP:')&&userShortcutName.test(text.slice(5)))return text;
  const key=text.replace(/^CAD:/,'');
  if(!userShortcutName.test(key)||(!isNativeCommand(key)||commands.get(key)?.internal))throw Error('기본 명령 이름 또는 LISP:명령 형태로 입력하세요.');
@@ -18815,8 +18816,8 @@ function submit(external){
  const prefix=s?/^(?:[_.]|_\.|\._)(?=-?[A-Z][A-Z0-9_-]*$)/.exec(key)?.[0]:null;
  const request=s?(prefix?'CAD:'+key.slice(prefix.length):resolveUserCommand(key)):lastCommand;
  if(!request)return;
- if(request==="`TA"||request==="`CA"){
-  err(lcPair('리습 계산은 로그인 연동 후 제공됩니다.','LISP calculations will be available after sign-in integration.'));return;
+ if(['`TA','`CA','`TAP','ROR','`ROR'].includes(request)){
+  err(lcPair('상단 카카오 로그인에서 서버 리습 작업 화면을 여세요. 기존 도면은 사본으로 먼저 저장하세요.','Open the server LISP workspace using Kakao login. Save a copy of your current drawing first.'));return;
  }
  const explicitLisp=request.startsWith('LISP:'),explicitCad=request.startsWith('CAD:');
  const exact=explicitLisp||explicitCad?request.slice(request.indexOf(':')+1):request;
