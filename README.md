@@ -1,6 +1,6 @@
 # LispCraft Web
 
-[웹캐드 열기](https://khyeon92.github.io/LispCraft-Web-Base/) · 1.9.53
+[웹캐드 열기](https://khyeon92.github.io/LispCraft-Web-Base/) · 1.9.54
 
 **이 GitHub Pages 주소가 비상업용 LispCraft 웹캐드의 공식 시작 주소입니다.** 별도 가입 없이 도면을 열고 기본 제도·편집을 할 수 있습니다. 기존 주소를 유지하므로 이 주소에 저장한 브라우저 작업을 계속 열 수 있습니다.
 
@@ -10,4 +10,4 @@
 - 카카오 로그인과 비공개 리습 계산은 별도 서버가 담당합니다. **현재는 상단 카카오 로그인으로 서버 작업 화면이 별도로 열립니다.** 이 편집기 안에서 로그인과 계산을 이어가는 기능은 아직 연결되지 않았습니다. 서버 화면에서 같은 도면이 필요하면 먼저 사본을 저장하세요.
 - 백틱 없는 `TA`는 문자 정렬입니다. APPLOAD와 자동전개는 공개 편집기에서 사용할 수 없습니다. 비공개 LISP 원본, 서버 계산 코드 및 자격증명은 이 저장소에 포함하지 않습니다.
 
-[1.9.53 변경 내역](RELEASE-1.9.53.md) · [NOTICE](NOTICE) · [ATTRIBUTION](ATTRIBUTION.md)
+[1.9.54 변경 내역](RELEASE-1.9.54.md) · [NOTICE](NOTICE) · [ATTRIBUTION](ATTRIBUTION.md)
