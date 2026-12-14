@@ -2,7 +2,7 @@
 <html lang="ko">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>LispCraft CAD 1.9.47 · 2026.12.13 공개판</title>
+<title>LispCraft CAD 1.9.48 · 2026.12.14 공개판</title>
 <style>
 *{box-sizing:border-box}:root{color-scheme:dark;--top:#2c3038;--panel:#252a32;--frame:#3a424e;--field:#191e25;--text:#e5eaf0;--muted:#aeb9c6;--blue:#60b6ff}
 body{margin:0;height:100vh;height:100dvh;color:var(--text);background:#181c22;display:flex;flex-direction:column;overflow:hidden;font:13px "Malgun Gothic",system-ui,sans-serif}
@@ -209,6 +209,13 @@ dialog{background:#282f39;color:#edf6ff;border:1px solid #586779;border-radius:6
 #drawing-path{font-size:12px;color:#a7bbd5}
 .drawing-strip-spacer{flex:1}
 #drawing-strip :is(button,a){font-size:12px;white-space:nowrap;flex:none}
+ #drawing-name.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+ #drawing-tabs{display:flex;min-width:0;overflow:auto;gap:3px;scrollbar-width:thin;max-width:75%;}
+ .drawing-tab-pair{display:flex;flex:none;}
+ #drawing-tabs .drawing-tab{max-width:17em;overflow:hidden;text-overflow:ellipsis;}
+ #drawing-tabs .drawing-tab[aria-pressed="true"]{background:#343c40;border-color:#87928f;color:#fff;}
+ #drawing-tabs .drawing-tab-close{padding-inline:5px;margin-inline-start:-1px;}
+ 
 #drawing-new-tab{color:#b7d8ff}
 @media(max-width:540px){#drawing-strip{flex-wrap:wrap}#drawing-path{order:2;flex:0 1 100%}}
 </style>
@@ -866,6 +873,7 @@ dialog{background:#282f39;color:#edf6ff;border:1px solid #586779;border-radius:6
   #commandbox #error {height:15px; line-height:15px;}
   #cmdline {gap:4px;}
   #cmd {padding-block:3px;}
+  #cmdline #cmd:is(:focus,:focus-visible,:not(:placeholder-shown)){outline:none;box-shadow:none;border-color:#686d72;}
   #actions {height:28px;}
   #statusbar {gap:4px;}
   #statusbar #tabs {margin-inline-end:3px;}
@@ -927,7 +935,7 @@ dialog{background:#282f39;color:#edf6ff;border:1px solid #586779;border-radius:6
 <div class="title-settings" id="settings-group"><button id="profile" type="button" aria-haspopup="dialog" data-square-tool><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round" focusable="false"><path d="M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6"/></svg></i>설정</button><div class="quick-actions" role="group" aria-label="빠른 도구"><a id="community-open" hidden href="./community/" target="_blank" rel="noopener" title="커뮤니티 · 새 탭">커뮤니티</a><button id="site-info" type="button" aria-haspopup="dialog" data-square-tool><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round" focusable="false"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0zM12 11v6m0-10v1"/></svg></i>정보</button><button id="prop-toggle" data-square-tool><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round" focusable="false"><path d="M3 5h18v14H3zM13 5v14m3-10h2m-2 3h2m-2 3h2"/></svg></i>속성</button></div></div>
 </div>
 <button id="fit" hidden type="button" tabindex="-1">전체 보기</button>
-<div id="drawing-strip" aria-label="현재 도면"><strong id="drawing-name">새 도면</strong><span id="drawing-path"></span><span class="drawing-strip-spacer"></span><button id="drawing-folder" type="button" hidden>폴더 표시</button><a id="drawing-new-tab" target="_blank" rel="noopener" title="별도 브라우저 탭에서 빈 CAD 열기 (N 후 Enter)" href="./">＋ 새 CAD 탭</a></div>
+<div id="drawing-strip" aria-label="현재 도면"><strong id="drawing-name" class="sr-only">새 도면</strong><span id="drawing-tabs" role="group" aria-label="도면 탭"></span><span id="drawing-path"></span><span class="drawing-strip-spacer"></span><button id="drawing-folder" type="button" hidden>폴더 표시</button><button id="drawing-new-tab" type="button" title="같은 창에 새 도면 열기 (N 후 Enter)">＋ 새 CAD 탭</button></div>
 <div id="personal-tools" role="group" aria-label="내 명령 버튼" hidden></div><input id="dxf" type="file" hidden><input id="profile-file" type="file" accept=".json,application/json" hidden>
 </header>
 <dialog id="dim-ref-dialog" aria-labelledby="dim-ref-title">
@@ -975,7 +983,7 @@ dialog{background:#282f39;color:#edf6ff;border:1px solid #586779;border-radius:6
 <dialog id="site-info-dialog" aria-labelledby="site-info-title">
  <div style="max-width:36rem">
   <h2 id="site-info-title">서비스 정보 · 데이터 안내</h2>
-  <p>2026.12.13 공개판</p>
+  <p>2026.12.14 공개판</p>
   <p><strong>도면</strong> · 일반 편집과 도면 파일 처리는 브라우저에서 진행합니다. 도면 파일을 서버로 보내지 않습니다.</p>
   <p><strong>계산 명령</strong> · 리습 계산 명령은 로그인 연동을 확인한 뒤 다시 제공합니다. 백틱 없는 TA는 기존 문자 정렬입니다.</p>
   <p><strong>미지원</strong> · 이 공개판에서는 APPLOAD와 자동전개를 사용할 수 없습니다.</p>
@@ -11220,7 +11228,7 @@ const lcEnglish=Object.freeze({
  "여러 줄 문자": "Multiline Text",
  "서비스 정보 · 데이터 안내": "About This App and Your Data",
  "도면": "Drawings",
- "2026.12.13 공개판": "2026.12.13 public release",
+ "2026.12.14 공개판": "2026.12.14 public release",
  "· 일반 편집과 도면 파일 처리는 브라우저에서 진행합니다. 도면 파일을 서버로 보내지 않습니다.": "· Basic editing and drawing file processing run in your browser. Drawing files are not sent to a server.",
  "· 리습 계산 명령은 로그인 연동을 확인한 뒤 다시 제공합니다. 백틱 없는 TA는 기존 문자 정렬입니다.": "· LISP calculation commands will return once sign-in integration is verified. Plain TA still aligns text.",
  "· 이 공개판에서는 APPLOAD와 자동전개를 사용할 수 없습니다.": "· APPLOAD and automatic unfolding are not available in this public edition.",
@@ -18583,8 +18591,10 @@ function textBoxHits(e,corners,inside,cross){
 }
 function hit(p,pickable=model){
  let target,filled,best=Infinity;
+ const margin=Math.max(.5,pickbox/2)/zoom;
  for(let i=pickable.length-1;i>=0;i--){
   const e=pickable[i];
+  if(!sketchIntersects(e,p[0]-margin,p[1]-margin,p[0]+margin,p[1]+margin))continue;
   if(fillShape(e)){if(!filled&&insideFill(e,p))filled=e;continue;}
   if(e.type==='INSERT'){
    if(archivedInsertParts(e).some(part=>norm2(vv(p,onCurve(p,part)))<=Math.max(.5,pickbox/2)/zoom))return e;
@@ -18828,8 +18838,7 @@ function submit(external){
   run(exact);lastCommand='LISP:'+exact;return;
  }
  if(command==='NEW'||command==='QNEW'){
-  $('drawing-new-tab').click();
-  msg('새 탭에서 빈 도면을 엽니다. 열리지 않으면 상단의 ‘새 CAD 탭’을 클릭하세요.');
+  freshDrawingTab();
   return;
  }
  if(command==='OPEN'){$('open').click();return;}
@@ -18991,7 +19000,10 @@ cv.ondblclick=event=>{
  catch(error){stop();err(error.message);render();}
 };
 cv.onpointerdown=e=>{
- if(drag||![0,1,2].includes(e.button)||meta?.viewUnit&&e.button===0)return;
+ if(![0,1,2].includes(e.button)||meta?.viewUnit&&e.button===0)return;
+ // A new press of the same pointer cannot belong to its previous gesture.
+ if(drag?.id===e.pointerId)cancelCanvasGesture(e);
+ if(drag)return;
  const q=loc(e);
  const world=s2w(...q),selectingBox=e.button===0&&selecting(),existing=windowStart;
  const firstBlank=selectingBox&&!existing&&!hit(world,afSelectable())&&!(showGrips&&!job&&!session&&gripHit(world));
@@ -19003,12 +19015,14 @@ cv.onpointerdown=e=>{
   msg('반대쪽 모서리를 지정하세요.');
   render();
  }
- cv.setPointerCapture(e.pointerId);
+ try{cv.setPointerCapture(e.pointerId);}
+ catch(error){cancelCanvasGesture(e);if(error.name!=='NotFoundError')throw error;}
 };
 cv.onpointerenter=()=>{overCanvas=true;mouseRender();};
 cv.onpointerleave=()=>{overCanvas=false;mouseRender();};
 cv.onpointermove=e=>{
  overCanvas=true;const q=loc(e);
+ if(drag?.id===e.pointerId&&e.pointerType==='mouse'&&e.buttons===0)cancelCanvasGesture(e);
  if(drag?.id===e.pointerId){
   drag.end=q;const dx=q[0]-drag.start[0],dy=q[1]-drag.start[1];
   const moved=Math.hypot(dx,dy)>3;
@@ -19033,8 +19047,10 @@ cv.onpointermove=e=>{
 cv.onpointerup=e=>{
  const a=drag;if(!a||a.id!==e.pointerId)return;
  drag=null;
- const q=loc(e);mouse=s2w(...q);refreshSnap();err('');
+ if(pointerFrame){cancelAnimationFrame(pointerFrame);pointerFrame=0;}
+ const q=loc(e);mouse=s2w(...q);err('');
  try{
+  refreshSnap();
   if(a.firstBlank){
    const distance=Math.hypot(q[0]-a.start[0],q[1]-a.start[1]);
    // A fast real drag is still a selection. Small jitter keeps two-click selection.
@@ -19057,16 +19073,19 @@ cv.onpointerup=e=>{
   }else middleClick=null;
  }catch(error){err(error.message);}
  render();
- if(document.activeElement!==cmd)cmd.focus({preventScroll:true});
+ if(document.activeElement!==cmd&&!document.querySelector('dialog[open]'))cmd.focus({preventScroll:true});
 };
 function cancelCanvasGesture(e){
- if(drag?.id!==e.pointerId)return;
- const firstBlank=drag.firstBlank;drag=null;
+ if(!drag||e?.pointerId!=null&&drag.id!==e.pointerId)return;
+ const {firstBlank,id}=drag;drag=null;
  if(firstBlank){windowStart=null;announceCanvasSelection();}
- render();
+ if(cv.hasPointerCapture(id))cv.releasePointerCapture(id);
+ mouseRender();
 }
 cv.onpointercancel=cancelCanvasGesture;
 cv.onlostpointercapture=cancelCanvasGesture;
+window.addEventListener('blur',cancelCanvasGesture);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelCanvasGesture();});
 cv.addEventListener('wheel',e=>{
  e.preventDefault();const q=loc(e),p=s2w(...q),now=performance.now();
  if(now-lastWheel>180)rememberView();
@@ -19097,7 +19116,167 @@ for(const [key,label] of Object.entries(SNAP_NAMES)){
  };
  $('snap-menu-options').append(button);
 }
-function safeReplace(){return !dirty||confirm('저장하지 않은 변경을 버리고 다른 도면을 열까요?')}
+const drawingTabs=new Map();
+let activeDrawingTab='tab-1',nextDrawingTab=2,drawingTabSignature='',drawingRecoveryReady=false,drawingRecoveryScheduled=0;
+let drawingRecoveryKey=null,drawingRecoveryDb=null,drawingRecoveryDisabled=false,drawingRecoveryProbe=null,drawingUnloadAttached=false;
+const drawingTabLimit=8, drawingRecoveryTTL=24*60*60*1000;
+const randomDrawingKey=()=>globalThis.crypto?.randomUUID?.()??Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+try{
+ drawingRecoveryKey=sessionStorage.getItem('lispcraft-tab-recovery-v1');
+ if(!drawingRecoveryKey){drawingRecoveryKey=randomDrawingKey();sessionStorage.setItem('lispcraft-tab-recovery-v1',drawingRecoveryKey);}
+}catch{}
+function captureDrawingTab(){
+ return {model,meta,origin:drawingOrigin,filename,dirty,history,redoHistory,viewHistory,documentStyles,currentStyle,referenceNotes,
+  scale:lineTypeScale,lastDim,lastRectDims,lastCircleRadius,previousCommandSelection,
+  drawingPointMode,drawingPointSize,zoom,ox,oy,width,height,color:$('quick-color').value,type:$('quick-type').value,
+  selected:[...selected],transcript:commandTranscript.slice(),inputs:commandInputs.slice()};
+}
+function drawingTabName(s){return s?.origin?.name??(s?.meta?s.filename:s?.label??lcUi('새 도면'));}
+function rememberDrawingTab(){
+ const t=drawingTabs.get(activeDrawingTab);
+ drawingTabs.set(activeDrawingTab,{...captureDrawingTab(),label:t?.label});
+}
+function restoreDrawingTab(s,stored=false){
+ cmd.value='';stop();clearDxt();cancelCanvasGesture();
+ model=s.model;meta=s.meta;drawingOrigin=s.origin;filename=s.filename;dirty=s.dirty;
+ history=s.history;redoHistory=s.redoHistory;viewHistory=s.viewHistory;
+ documentStyles=s.documentStyles;currentStyle=s.currentStyle;referenceNotes=s.referenceNotes;
+ lineTypeScale=s.scale;lastDim=s.lastDim;lastRectDims=s.lastRectDims;lastCircleRadius=s.lastCircleRadius;
+ previousCommandSelection=s.previousCommandSelection;drawingPointMode=s.drawingPointMode;drawingPointSize=s.drawingPointSize;
+ [zoom,ox,oy]=[s.zoom,s.ox+(width-s.width)/2,s.oy+(height-s.height)/2];
+ selected=new Set(s.selected);propsKey='';mouse=null;overCanvas=false;gripPulse=null;middleClick=null;
+ cmd.dispatchEvent(new Event('command-submit'));
+ syncQuickLayer();if([...$('quick-color').options].some(o=>o.value===s.color))$('quick-color').value=s.color;
+ if([...$('quick-type').options].some(o=>o.value===s.type))$('quick-type').value=s.type;
+ commandTranscript.splice(0,commandTranscript.length,...s.transcript);commandInputs.splice(0,commandInputs.length,...s.inputs);
+ inputHistoryAt=commandInputs.length;inputDraft='';
+ err('');msg(stored?'브라우저에 임시 저장된 도면을 복구했습니다. 원본 파일은 바뀌지 않았습니다.':'');
+ refreshSnap();render();
+}
+function drawingTabCanChange(){if(originalSaveBusy||session||job||drag||document.querySelector('dialog[open]')){
+ msg('실행 중인 명령이나 저장을 마친 뒤 도면 탭을 바꿀 수 있습니다.');return false;
+ }return true;}
+function changeDrawingTab(key){
+ if(key===activeDrawingTab||!drawingTabs.has(key)||!drawingTabCanChange())return;
+ rememberDrawingTab();++openRequest;activeDrawingTab=key;restoreDrawingTab(drawingTabs.get(key));queueDrawingRecovery(true);
+}
+function allocateDrawingTab(){
+ if(drawingTabs.size>=drawingTabLimit){msg('한 창에 도면을 최대 '+drawingTabLimit+'개 열 수 있습니다. 사용할 도면을 저장하고 닫아 주세요.');return null;}
+ rememberDrawingTab();
+ const nr=nextDrawingTab++,key='tab-'+nr;
+ activeDrawingTab=key;drawingTabs.set(key,{label:lcUi('새 도면')+' '+nr});return key;
+}
+function freshDrawingTab(){
+ if(!drawingTabCanChange()||!allocateDrawingTab())return;
+ ++openRequest;
+ commandTranscript.length=0;commandInputs.length=0;inputHistoryAt=0;cmd.value='';cmd.dispatchEvent(new Event('command-submit'));
+ reset([],'LispCraft-새도면');selectTool('SEL');msg('같은 창에 새 도면을 열었습니다.');render();
+ queueDrawingRecovery(true);
+}
+function closeDrawingTab(key){
+ if(!drawingTabs.has(key)||!drawingTabCanChange())return;
+ const current=key===activeDrawingTab,s=drawingTabs.get(key),unsaved=current?dirty:s.dirty;
+ if(unsaved&&!confirm('저장하지 않은 이 도면을 닫을까요?'))return;
+ if(!current){drawingTabs.delete(key);drawDrawingTabs();queueDrawingRecovery(true);return;}
+ const keys=[...drawingTabs.keys()],i=keys.indexOf(key),next=keys[i+1]??keys[i-1];
+ drawingTabs.delete(key);++openRequest;
+ if(next){activeDrawingTab=next;restoreDrawingTab(drawingTabs.get(next));}
+ else{
+  activeDrawingTab='tab-'+nextDrawingTab++;drawingTabs.set(activeDrawingTab,{label:lcUi('새 도면')});
+  commandTranscript.length=0;commandInputs.length=0;inputHistoryAt=0;cmd.value='';reset([],'LispCraft-새도면');render();
+ }
+ queueDrawingRecovery(true);
+}
+function drawDrawingTabs(){
+ if(!drawingTabs.has(activeDrawingTab))drawingTabs.set(activeDrawingTab,{label:lcUi('새 도면')});
+ const pieces=[...drawingTabs].map(([key,s])=>[key,key===activeDrawingTab?
+  drawingTabName({origin:drawingOrigin,meta,filename,label:s.label}):drawingTabName(s),key===activeDrawingTab?dirty:!!s.dirty]);
+ const sig=JSON.stringify([activeDrawingTab,pieces]);
+ if(sig!==drawingTabSignature){
+  drawingTabSignature=sig;
+  const list=$('drawing-tabs'),nodes=[];
+  for(const [key,label,unsaved] of pieces){
+   const item=document.createElement('span');item.className='drawing-tab-pair';
+   const b=document.createElement('button');b.type='button';b.className='drawing-tab';
+   b.textContent=label+(unsaved?' *':'');b.title=b.textContent;b.setAttribute('aria-pressed',key===activeDrawingTab);b.onclick=()=>changeDrawingTab(key);
+   const x=document.createElement('button');x.type='button';x.className='drawing-tab-close';x.textContent='×';x.title='도면 닫기';x.setAttribute('aria-label',label+' 닫기');x.onclick=()=>closeDrawingTab(key);
+   item.append(b,x);nodes.push(item);
+  }
+  list.replaceChildren(...nodes);
+  list.querySelector('[aria-pressed="true"]')?.parentElement.scrollIntoView({block:'nearest',inline:'nearest'});
+ }
+ const hasDirty=dirty||[...drawingTabs].some(([key,s])=>key!==activeDrawingTab&&s.dirty);
+ if(hasDirty!==drawingUnloadAttached){
+  drawingUnloadAttached=hasDirty;
+  if(hasDirty)window.addEventListener('beforeunload',drawingBeforeUnload);
+  else window.removeEventListener('beforeunload',drawingBeforeUnload);
+ }
+}
+function drawingBeforeUnload(event){event.preventDefault();event.returnValue=true;}
+function drawingRecoverySignature(){
+ return [activeDrawingTab,model,meta,drawingOrigin,filename,dirty,history.length,redoHistory.length,documentStyles,currentStyle,referenceNotes,lineTypeScale,
+ ...[...drawingTabs.keys()]];
+}
+function queueDrawingRecovery(force=false){
+ if(!drawingRecoveryReady||drawingRecoveryDisabled)return;
+ const sig=drawingRecoverySignature();
+ if(!force&&drawingRecoveryProbe?.length===sig.length&&sig.every((v,i)=>v===drawingRecoveryProbe[i]))return;
+ drawingRecoveryProbe=sig;
+ if(!drawingRecoveryScheduled)drawingRecoveryScheduled=setTimeout(writeDrawingRecovery,120);
+}
+function writeDrawingRecovery(){
+ // Only flush pending edits. Starting another transaction on unload can mark
+ // a previously committed recovery page as still being written.
+ if(!drawingRecoveryScheduled)return;
+ clearTimeout(drawingRecoveryScheduled);drawingRecoveryScheduled=0;
+ if(!drawingRecoveryReady||!drawingRecoveryDb||drawingRecoveryDisabled)return;
+ rememberDrawingTab();
+ try{
+  let tx;
+  try{tx=drawingRecoveryDb.transaction('sessions','readwrite',{durability:'strict'});}
+  catch(error){if(!(error instanceof TypeError))throw error;tx=drawingRecoveryDb.transaction('sessions','readwrite');}
+  tx.onabort=tx.onerror=()=>{if(!drawingRecoveryDisabled)err('브라우저 임시 복구 저장에 실패했습니다. 도면을 파일로 저장하세요.');drawingRecoveryDisabled=true;};
+  const docs=[...drawingTabs].map(([k,s])=>[k,{...s,
+   origin:s.origin?{name:s.origin.name,version:s.origin.version,format:s.origin.format,handle:null,sourceHandle:null,fingerprint:null,displayPath:''}:null,
+   history:s.history.slice(-4),redoHistory:s.redoHistory.slice(-4),viewHistory:s.viewHistory.slice(-8),transcript:s.transcript.slice(-60),inputs:s.inputs.slice(-40)}]);
+  tx.objectStore('sessions').put({v:1,active:activeDrawingTab,next:nextDrawingTab,time:Date.now(),docs},drawingRecoveryKey);
+ }catch{drawingRecoveryDisabled=true;err('브라우저 임시 복구 저장에 실패했습니다. 도면을 파일로 저장하세요.');}
+}
+function initializeDrawingRecovery(){
+ if(!drawingRecoveryKey||!globalThis.indexedDB){drawingRecoveryDisabled=true;return;}
+ const recoveryStart=drawingRecoverySignature();
+ try{
+  const r=indexedDB.open('LispCraftDrawingRecovery',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('sessions');
+  r.onerror=()=>{drawingRecoveryDisabled=true;};
+  r.onsuccess=()=>{
+   drawingRecoveryDb=r.result;
+   const tx=drawingRecoveryDb.transaction('sessions','readwrite'),store=tx.objectStore('sessions');
+   const read=store.get(drawingRecoveryKey);
+   read.onerror=()=>{drawingRecoveryDisabled=true;};
+   read.onsuccess=()=>{
+    const old=read.result;
+    const sig=drawingRecoverySignature(),unchanged=sig.length===recoveryStart.length&&sig.every((v,i)=>v===recoveryStart[i])&&!job&&!session;
+    if(old?.v===1&&Date.now()-old.time<drawingRecoveryTTL&&Array.isArray(old.docs)&&old.docs.length>0&&old.docs.length<=drawingTabLimit&&
+      old.docs.every(([k,s])=>typeof k==='string'&&s&&Array.isArray(s.model)&&Array.isArray(s.history))&&old.docs.some(([k])=>k===old.active)){
+     if(unchanged){drawingTabs.clear();for(const [k,s] of old.docs)drawingTabs.set(k,s);activeDrawingTab=old.active;nextDrawingTab=old.next;restoreDrawingTab(drawingTabs.get(activeDrawingTab),true);}
+     else msg('임시 복구 도면이 있지만 현재 편집을 덮어쓰지 않았습니다.');
+    }
+    drawingRecoveryReady=true;drawingRecoveryProbe=sig;
+   };
+   const cursor=store.openCursor();cursor.onsuccess=()=>{const c=cursor.result;if(!c)return;if(Number(c.value?.time)<Date.now()-drawingRecoveryTTL)c.delete();c.continue();};
+  };
+ }catch{drawingRecoveryDisabled=true;}
+}
+window.addEventListener('keydown',e=>{
+ if(e.key==='F5'||(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='r'&&!e.altKey){
+  e.preventDefault();e.stopImmediatePropagation();
+  msg('작업 보호를 위해 새로고침 단축키를 막았습니다.');writeDrawingRecovery();
+ }
+},true);
+window.addEventListener('pagehide',writeDrawingRecovery);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)writeDrawingRecovery();});
+
 function renderDrawingLabel(){
  const name=(drawingOrigin?.name??(meta?filename:lcUi('새 도면')))+(dirty?' *':'');
  const title=name+' · LispCraft CAD';
@@ -19107,8 +19286,9 @@ function renderDrawingLabel(){
  if(sub.textContent!==path){sub.textContent=path;sub.title=path;}
  if(document.title!==title)document.title=title;
  $('drawing-folder').hidden=!drawingOrigin?.sourceHandle||typeof window.showDirectoryPicker!=='function';
+ drawDrawingTabs();queueDrawingRecovery();
 }
-$('drawing-new-tab').href=location.href;
+$('drawing-new-tab').onclick=freshDrawingTab;
 $('drawing-folder').onclick=async()=>{
  const origin=drawingOrigin;
  if(!origin?.sourceHandle)return;
@@ -19122,7 +19302,7 @@ $('drawing-folder').onclick=async()=>{
  }catch(error){if(error.name!=='AbortError'&&origin===drawingOrigin)err('도면 폴더를 확인하지 못했습니다.');}
 };
 let openRequest=0;
-$('new').onclick=()=>{if(safeReplace()){++openRequest;reset([],'LispCraft-새도면');selectTool('SEL');msg('새 도면 준비 완료. 선이나 사각형부터 그릴 수 있어요.')}};
+$('new').onclick=freshDrawingTab;
 $('open').onclick=async()=>{
  if(typeof window.showOpenFilePicker!=='function'){$('dxf').click();return;}
  const version=openRequest;
@@ -19201,7 +19381,9 @@ async function openDrawing(file,handle=null){
   }
   const fingerprint=handle&&!dwg&&!drawing.viewUnit&&drawing.declaredUnit!==1?await drawingFingerprint(bytes):null;
   if(request!==openRequest)return;
-  if(!safeReplace()){msg('도면 열기를 취소했습니다.');return;}
+  if(!drawingTabCanChange())return;
+  if((dirty||model.length||meta||drawingOrigin)&&!allocateDrawingTab())return;
+  commandTranscript.length=0;commandInputs.length=0;inputHistoryAt=0;cmd.value='';cmd.dispatchEvent(new Event('command-submit'));
   reset(drawing.data,file.name.slice(0,-4),drawing);selectTool('SEL');
   drawingOrigin={handle:dwg||!fingerprint?null:handle,format:dwg?'dwg':'dxf',version:dwg?dwgVersion:drawing.version,fingerprint,name:file.name,sourceHandle:handle,displayPath:file.webkitRelativePath?.split('/').slice(0,-1).join(' / ')||''};
   renderDrawingLabel();
@@ -19319,7 +19501,7 @@ commandResize.onkeydown=e=>{
 };
 cmd.oninput=()=>{const input=stage();if(input?.preview||input?.geometryPreview)mouseRender();};
 arrayPanelSetup();setupMultiline();setupTextTranslate();setupQuickStyle();if(commandHistory.style)setHistoryHeight(commandHistoryHeight);settings();
-setProps(propertiesOpen);new ResizeObserver(resize).observe(cv);resize();reset([],'LispCraft-새도면');endCommand();initProfileControls();initSaveDialog();initDxt();initCommandWorkspace();initLcLanguage();
+setProps(propertiesOpen);new ResizeObserver(resize).observe(cv);resize();reset([],'LispCraft-새도면');endCommand();initProfileControls();initSaveDialog();initDxt();initCommandWorkspace();initLcLanguage();initializeDrawingRecovery();
 
 "use strict";
 (() => {
