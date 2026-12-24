@@ -1,8 +1,10 @@
 "use strict";
 const dclGroups=new Set(['column','row','boxed_column','boxed_row','radio_column','radio_row','boxed_radio_column','boxed_radio_row']);
-const dclInputs=new Set(['edit_box','toggle','popup_list','list_box','radio_button']);
-const dclTiles=new Set([...dclGroups,...dclInputs,'text','button','spacer','ok_cancel','ok_only']);
-const dclAttributes=new Set(['label','key','value','is_default','is_cancel','is_enabled','height','width','fixed_width','edit_width','label_width','allow_accept','alignment','multiple_select','is_bold','tabs','tab_truncate','initial_focus','edit_limit','bcad_label','mnemonic','fixed_width_font']);
+const dclInputs=new Set(['edit_box','toggle','popup_list','list_box','radio_button','slider']);
+const dclRadioGroups=new Set(['radio_column','radio_row','boxed_radio_column','boxed_radio_row']);
+const dclValueTile=t=>dclInputs.has(t)||dclRadioGroups.has(t);
+const dclTiles=new Set([...dclGroups,...dclInputs,'text','button','spacer','spacer_0','spacer_1','ok_cancel','ok_only']);
+const dclAttributes=new Set(['label','key','value','is_default','is_cancel','is_enabled','height','width','fixed_width','edit_width','label_width','allow_accept','alignment','multiple_select','is_bold','tabs','tab_truncate','initial_focus','edit_limit','bcad_label','mnemonic','fixed_width_font','fixed_height','is_tab_stop','min_value','max_value','small_increment','big_increment','layout']);
 function parseDcl(source){
  const tokens=source.replace(/^\uFEFF/,'').match(/\s+|\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|[a-z_][\w.-]*|[+-]?\d+(?:\.\d+)?|[{}=:;]|./gi)??[];
  const parts=tokens.filter(t=>!/^(?:\s|\/\/|\/\*)/.test(t));
@@ -54,13 +56,16 @@ function parseDcl(source){
    if(type==='ok_cancel'||type==='ok_only'){
     collect({type:'button',props:{key:'accept'}});
     if(type==='ok_cancel')collect({type:'button',props:{key:'cancel'}});
-   }else if(dclInputs.has(type)||type==='button'||type==='text'&&props.key){
+   }else if(dclInputs.has(type)||type==='button'||(type==='text'||dclRadioGroups.has(type))&&props.key){
     if(!props.key||fields.has(props.key))throw Error('DCL 타일에는 고유한 key가 필요합니다.');
     fields.set(props.key,node);
    }
    node.children?.forEach(collect);
   };
-  collect(dialog);dialog.fields=fields;dialogs.set(id,dialog);
+  collect(dialog);dialog.fields=fields;dialog.radioGroups=new Map();
+  const radios=(node,out)=>{for(const c of node.children??[]){if(c.type==='radio_button')out.push(c.props.key);else if(!dclRadioGroups.has(c.type))radios(c,out);}return out;};
+  for(const [key,node] of fields)if(dclRadioGroups.has(node.type)){const members=radios(node,[]);if(!members.length)throw Error('DCL radio 그룹에 선택 항목이 없습니다.');dialog.radioGroups.set(key,members);}
+  dialogs.set(id,dialog);
  }
  if(!dialogs.size)throw Error('DCL에서 대화상자를 찾지 못했습니다.');
  return dialogs;
@@ -78,7 +83,8 @@ class LispDialogs{
   const dialog=this.loaded.get(id)?.get(key);
   if(!dialog){this.active=null;return null;}
   this.active={dialog,values:new Map(),lists:new Map(),actions:new Map(),disabled:new Set(),focus:dialog.props.initial_focus??null,selectText:false,status:null};
-  for(const [k,item] of dialog.fields)this.active.values.set(k,item.props.value??(['toggle','popup_list','radio_button'].includes(item.type)?'0':''));
+  for(const [k,item] of dialog.fields)this.active.values.set(k,item.props.value??(['toggle','popup_list','radio_button','slider'].includes(item.type)?'0':''));
+  for(const [k,members] of dialog.radioGroups??[]){const v=this.active.values.get(k);const selected=members.includes(v)?v:members.find(m=>this.active.values.get(m)==='1')??members[0];this.active.values.set(k,selected);for(const m of members)this.active.values.set(m,m===selected?'1':'0');}
   return Symbol.for('T');
  }
  mode(key,mode){
@@ -94,11 +100,13 @@ class LispDialogs{
  set(key,value){
   const s=this.state();if(!s.values.has(key))return null;
   if(typeof value!=='string')throw Error('잘못된 DCL 타일 값: '+key);
+  if(s.dialog.radioGroups?.has(key)){const members=s.dialog.radioGroups.get(key);if(!members.includes(value))throw Error('DCL radio 그룹에 없는 선택 항목: '+value);for(const m of members)s.values.set(m,m===value?'1':'0');}
+  else if(value==='1')for(const [g,members] of s.dialog.radioGroups??[])if(members.includes(key)){s.values.set(g,key);for(const m of members)s.values.set(m,m===key?'1':'0');}
   s.values.set(key,value);return value;
  }
  action(key,expr){
   const s=this.state(),tile=s.dialog.fields.get(key);if(!tile)return null;
-  if(tile.type!=='button'&&!dclInputs.has(tile.type))throw Error('DCL 콜백 미지원 타일: '+key);
+  if(tile.type!=='button'&&!dclValueTile(tile.type))throw Error('DCL 콜백 미지원 타일: '+key);
   s.actions.set(key,this.parseExpression(expr));return Symbol.for('T');
  }
  startList(key,op=3){
@@ -122,8 +130,8 @@ class LispDialogs{
     throw error;
    }
    const {key,values,event='button'}=response,tile=s.dialog.fields.get(key);
-   if(key!==null&&(event==='change'?!dclInputs.has(tile?.type):tile?.type!=='button'))throw Error('잘못된 DCL 입력');
-   for(const [k,v] of Object.entries(values))if(dclInputs.has(s.dialog.fields.get(k)?.type))this.set(k,v);
+   if(key!==null&&(event==='change'?!dclValueTile(tile?.type):tile?.type!=='button'))throw Error('잘못된 DCL 입력');
+   for(const [k,v] of Object.entries(values))if(dclValueTile(s.dialog.fields.get(k)?.type))this.set(k,v);
    const action=s.actions.get(key);
    if(action){
     const context=new Map([['$KEY',key],['$VALUE',this.get(key)],['$REASON',event==='change'&&tile.type==='edit_box'?2:1]]);
@@ -1724,7 +1732,10 @@ function refreshPersonalAppload(){
  list.replaceChildren(...lspSources.map(f=>{const row=document.createElement('li');row.textContent=f.name+' · '+lspBytes(f.text).toLocaleString()+' bytes';return row;}));
  $('appload-commands').textContent=[...lspCommands].sort().join(', ')||'등록한 명령 없음';
  $('appload-add').disabled=lspBusy;$('appload-remember').disabled=lspBusy||!lspSources.length;
- $('appload-clear').disabled=lspBusy||!lspSources.length;
+ let saved=null,readable=true;try{saved=localStorage.getItem(personalLspKey);}catch{readable=false;}
+ $('appload-startup-status').textContent=!readable?'자동 로드 저장소에 접근할 수 없습니다.':saved===null?'자동 로드: 꺼짐':saved===JSON.stringify(lspSources)?'자동 로드: 켜짐 · 현재 등록 사본 저장됨':'자동 로드: 켜짐 · 이전 사본 저장됨 (다시 저장하면 갱신)';
+ $('appload-forget').disabled=lspBusy||!readable||saved===null;
+ $('appload-clear').disabled=lspBusy||(!lspSources.length&&saved===null);
  if(layoutDraft)refreshLayoutCommandOptions();refreshCommandEditor();renderCommandWorkspace();
 }
 function openAppload(){if(job||session){err('진행 중인 명령을 먼저 종료하세요.');return;}refreshPersonalAppload();$('appload-dialog').showModal();}
@@ -1744,14 +1755,15 @@ function initPersonalAppload(){
   try{
    const next=new Map(lspSources.map(f=>[sourceKey(f),f]));
    for(const f of files){const r=await readLspFile(f);next.set(sourceKey(r),r);}
-   loadLspSources([...next.values()]);apploadStatus(files.length+'개 파일 읽기 완료. 등록 명령 '+lspCommands.size+'개. 시작 시 복구를 원하면 로컬 저장을 누르세요.');
+   loadLspSources([...next.values()]);apploadStatus(files.length+'개 파일 읽기 완료. 등록 명령 '+lspCommands.size+'개. 다음 접속 때 복구하려면 자동 로드 저장을 누르세요.');
   }catch(e){apploadStatus(e.message+' · 이전 등록은 유지합니다.');}
   finally{lspBusy=false;refreshPersonalAppload();render();}
  };
  $('appload-remember').onclick=()=>{
-  try{localStorage.setItem(personalLspKey,JSON.stringify(lspSources));apploadStatus('현재 파일 사본만 이 브라우저에 저장했습니다. 공유 PC에서는 저장하지 마세요.');}
+  try{localStorage.setItem(personalLspKey,JSON.stringify(lspSources));refreshPersonalAppload();apploadStatus('현재 사본을 이 브라우저에 저장했습니다. 다음 접속 때 자동 등록합니다.');}
   catch{apploadStatus('브라우저 로컬 저장 용량이 부족합니다. 현재 메모리 등록은 유지됩니다.');}
  };
+ $('appload-forget').onclick=()=>{try{localStorage.removeItem(personalLspKey);refreshPersonalAppload();apploadStatus('다음 접속 시 자동 로드를 해제했습니다. 현재 등록은 유지합니다.');}catch{apploadStatus('브라우저 저장 사본을 제거하지 못했습니다.');}};
  $('appload-clear').onclick=unloadAllLsp;
  try{const saved=localStorage.getItem(personalLspKey);if(saved!==null){loadLspSources(JSON.parse(saved));apploadStatus('이 기기의 저장한 LSP/DCL 사본을 복구했습니다.');}}
  catch(e){apploadStatus('저장 사본을 불러오지 못했습니다. '+e.message);}
@@ -1763,23 +1775,26 @@ function openLispDialog(need){
  const finish=(key,event='button')=>{const result=Object.fromEntries([...fields].map(([id,read])=>[id,read()]));d.close();answer({key,values:result,event});};
  const button=(key,label,locked=false)=>{const el=document.createElement('button');el.type='button';el.textContent=label;el.disabled=locked;el.onclick=()=>finish(key);return el;};
  let accept=null,cancelKey=null,radioGroup=0;
- const draw=(node,groupName)=>{
+ const draw=(node,groupName,groupKey)=>{
   const {type,props,children}=node,{key,label}=props;
   if(type==='ok_cancel'||type==='ok_only'){accept='accept';const row=document.createElement('div');row.className='dcl-row';row.append(button('accept','확인'));if(type==='ok_cancel'){cancelKey='cancel';row.append(button('cancel','취소'));}return row;}
   if(type==='button'){const locked=props.is_enabled==='false'||disabled?.has(key);if(!locked&&props.is_default==='true')accept=key;if(!locked&&props.is_cancel==='true')cancelKey=key;const el=button(key,label??key,locked);focusTargets.set(key,el);return el;}
   if(dclInputs.has(type)){
    const el=document.createElement('label'),input=document.createElement(['popup_list','list_box'].includes(type)?'select':'input'),title=document.createElement('span');title.textContent=label??props.bcad_label??key;el.dataset.dclKey=key;el.append(title,input);input.disabled=props.is_enabled==='false'||disabled?.has(key);focusTargets.set(key,input);
-   if(type==='toggle'||type==='radio_button'){input.type=type==='toggle'?'checkbox':'radio';if(type==='radio_button')input.name=groupName??'dcl-default-radio';input.checked=values.get(key)==='1';fields.set(key,()=>input.checked?'1':'0');}
+   if(type==='slider'){input.type='range';const min=Number(props.min_value??0),max=Number(props.max_value??100),step=Number(props.small_increment??1);if(![min,max,step].every(Number.isFinite)||max<min||step<=0)throw Error('DCL 슬라이더 범위 오류');input.min=min;input.max=max;input.step=step;input.value=values.get(key)??String(min);const output=document.createElement('output');output.textContent=input.value;input.oninput=()=>{output.textContent=input.value;};el.append(output);fields.set(key,()=>input.value);}
+   else if(type==='toggle'||type==='radio_button'){input.type=type==='toggle'?'checkbox':'radio';if(type==='radio_button')input.name=groupName??'dcl-default-radio';input.checked=values.get(key)==='1';fields.set(key,()=>input.checked?'1':'0');}
    else if(type==='popup_list'||type==='list_box'){if(type==='list_box'){input.size=Math.max(3,Math.min(12,Number(props.height)||5));input.multiple=props.multiple_select==='true';el.className='dcl-list-field';}
     const selectedValues=new Set((values.get(key)??'').split(/\s+/));for(const [index,text] of (lists.get(key)??[]).entries()){const option=document.createElement('option');option.value=String(index);option.textContent=text;option.selected=selectedValues.has(option.value);input.append(option);}fields.set(key,()=>[...input.selectedOptions].map(option=>option.value).join(' '));
    }else{input.type='text';input.maxLength=Math.min(4000,Number(props.edit_limit)||4000);input.value=values.get(key)??'';fields.set(key,()=>input.value);}
    if(type==='edit_box'&&props.allow_accept==='false')input.dataset.dclNoAccept='1';
-   if(actions?.has(key))input.onchange=()=>finish(key,'change');
+   if(props.is_tab_stop==='false')input.tabIndex=-1;
+   if(props.edit_width&&type==='edit_box'){const w=Number(props.edit_width);if(w>0&&w<300)input.style.width=w+'ch';}
+   if(actions?.has(key))input.onchange=()=>finish(key,'change');else if(type==='radio_button'&&groupKey&&actions?.has(groupKey))input.onchange=()=>finish(groupKey,'change');
    return el;
   }
-  if(type==='text'||type==='spacer'){const el=document.createElement('div');el.textContent=type==='text'?((key?values.get(key):null)||label||props.value||''):'\u00a0';return el;}
+  if(type==='text'||type.startsWith('spacer')){const el=document.createElement('div');el.textContent=type==='text'?((key?values.get(key):null)||label||props.value||''):'\u00a0';if(type==='spacer_0'){el.style.lineHeight='0';el.style.minHeight='0';}return el;}
   const group=document.createElement(type.startsWith('boxed_')?'fieldset':'div');if(type.startsWith('boxed_')&&label){const legend=document.createElement('legend');legend.textContent=label;group.append(legend);}
-  const interior=document.createElement('div');interior.className=type.endsWith('row')?'dcl-row':'dcl-column';const scoped=type.includes('radio_')?'dcl-radio-'+(++radioGroup):groupName;interior.append(...children.map(child=>draw(child,scoped)));group.append(interior);return group;
+  const interior=document.createElement('div');interior.className=type.endsWith('row')?'dcl-row':'dcl-column';const ownRadio=dclRadioGroups.has(type),scoped=ownRadio?'dcl-radio-'+(++radioGroup):groupName,activeKey=ownRadio?key:groupKey;interior.append(...children.map(child=>draw(child,scoped,activeKey)));if(ownRadio&&key){fields.set(key,()=>{const node=interior.querySelector('input[type=radio]:checked');return node?.closest('[data-dcl-key]')?.dataset.dclKey??values.get(key)??'';});}group.append(interior);return group;
  };
  $('lisp-dcl-title').textContent=need.prompt;body.replaceChildren(...root.children.map(n=>draw(n)));
  form.onsubmit=event=>{event.preventDefault();if(accept!==null)finish(accept);};
