@@ -1314,19 +1314,20 @@ registerCommand('FILLET',['F'],{start:'first',stages:{
 }});
 let filletRadius=0,filletTrim=true;
 
+const activeTextHeight=()=>findDrawingStyle(documentStyles?.text??[],documentStyles?.activeText)?.height||2.5;
 const textStages={
  first:pointInput('문자 삽입점을 찍으세요.',captureFirst('height')),
- height:scalarInput('문자 높이 <2.5>',(d,n)=>{d.height=positive(n,'문자 높이');return 'text';},{
-  empty:'accept',defaultValue:()=>2.5
+ height:scalarInput(()=> '문자 높이 <'+activeTextHeight()+'>',(d,n)=>{d.height=positive(n,'문자 높이');return 'text';},{
+  empty:'accept',defaultValue:activeTextHeight
  }),
  text:{kind:'text',allowSpaces:true,prompt:'문자 내용을 입력한 뒤 Enter.',empty:'required',
   accept:(d,s)=>doneAdd(TXT(d.first,s,d.height))}
 };
 registerCommand('-MTEXT',['T','-T','TEXT','DT','TT'],{start:'first',stages:textStages});
 registerCommand('MTEXT',['MT'],{start:'first',stages:{...textStages,
- height:scalarInput('문자 높이 <2.5>',(d,n)=>{
+ height:scalarInput(()=> '문자 높이 <'+activeTextHeight()+'>',(d,n)=>{
   d.height=positive(n,'문자 높이');openMultiline(d);return 'editor';
- },{empty:'accept',defaultValue:()=>2.5}),
+ },{empty:'accept',defaultValue:activeTextHeight}),
  editor:{kind:'text',allowSpaces:true,empty:'required',prompt:'여러 줄 문자를 입력한 뒤 적용하세요.',accept:(d,s)=>doneAdd({...TXT(d.first,s,d.height),mtext:true})}
 }});
 function openMultiline(d,single=false){
@@ -2167,12 +2168,14 @@ registerCommand('QSELECT',['QS','FILTER','FIL'],{start:'filter',stages:{
 
 function layerValue(text){
  if(!text||/[\x00-\x1f<>\/\\":;?*|=]/.test(text)||text.length>255)throw Error('유효한 레이어명을 입력하세요.');
+ const added=Object.keys(documentStyles?.layers??{}).find(n=>n.toUpperCase()===text.toUpperCase());
+ if(added)return added;
  if(meta&&text!=='0'){
   const layer=meta.layerNames[text.toUpperCase()];
   if(!layer)throw Error('불러온 도면에서는 기존 레이어를 선택하세요.');
   return layer.name;
  }
- return model.find(e=>e.layer.toUpperCase()===text.toUpperCase())?.layer??text;
+ return Object.keys(documentStyles?.layers??{}).find(n=>n.toUpperCase()===text.toUpperCase())??model.find(e=>e.layer.toUpperCase()===text.toUpperCase())?.layer??text;
 }
 registerCommand('LAYER',['LA','-LA','-LAYER'],{start:'name',stages:{
  name:listText('현재 레이어 이름을 입력하세요. 선택 객체가 있으면 해당 객체에 적용합니다.',(_,text)=>{
@@ -3107,7 +3110,7 @@ let quickKey='';
 function syncQuickLayer(){
  const es=model.filter(e=>selected.has(e.id));
  const value=fn=>es.length?(es.every(e=>fn(e)===fn(es[0]))?fn(es[0]):''):fn(currentStyle);
- const names=[...new Set(['0',currentStyle.layer??'0',...Object.values(meta?.layerNames??{}).map(layer=>layer.name),...model.map(e=>e.layer)])];
+ const names=[...new Set(['0',currentStyle.layer??'0',...Object.values(meta?.layerNames??{}).map(layer=>layer.name),...Object.keys(documentStyles?.layers??{}),...model.map(e=>e.layer)])];
  const layer=value(e=>e.layer??'0'),color=value(styleColorValue),type=value(styleType);
  const lists=[
   ['quick-layer',layer,names.map(n=>[n,n])],
@@ -4626,8 +4629,8 @@ function render(){
    for(const item of archivedInsertParts(e)){
     const layer=documentStyles?.layers?.[item.layer]??meta?.layers?.[item.layer.toUpperCase()];
     if(layer?.layerOn===false||layer?.layerFlags&1)continue;
-    const appearance=styleOf(item,meta);
-    path(curve(item),active?stroke:appearance.color,active?2:appearance.weight);
+    const appearance=styleOf(layer?{...item,...((item.aci??256)===256&&item.rgb==null?{aci:layer.aci,...(layer.rgb!=null?{rgb:layer.rgb}:{})}:{}),...((item.lineType??'BYLAYER').toUpperCase()==='BYLAYER'?{lineType:layer.lineType}:{})}:item,meta);
+    path(curve(item),active?stroke:appearance.color,active?2:appearance.weight,screenPattern(appearance.dash.map(v=>v*lineTypeScale*(item.entityLineScale??1)),zoom));
    }
    continue;
   }
@@ -4906,6 +4909,7 @@ function settings(){persistProfile();
  $('track').setAttribute('aria-pressed',tracking);$('track').textContent=lcUi('F11 추적')+' '+(tracking?'ON':'OFF');$('track').classList.toggle('active',tracking);$('snap').classList.toggle('active',snap);$('ortho').classList.toggle('active',ortho);$('snap').textContent=lcUi('F3 객체 스냅')+' '+(snap?'ON':'OFF');$('ortho').textContent=lcUi('F8 직교')+' '+(ortho?'ON':'OFF');$('snap').setAttribute('aria-pressed',snap);$('ortho').setAttribute('aria-pressed',ortho);$('grid').setAttribute('aria-pressed',grid);$('grid').classList.toggle('active',grid);$('grid').textContent=lcUi('F7 격자')+' '+(grid?'ON':'OFF');$('grid-snap').setAttribute('aria-pressed',gridSnap);$('grid-snap').classList.toggle('active',gridSnap);refreshSnap();render();}
 function stop(){
  if(textTranslateLive)textTranslateClose();
+ window.LC_CLOSE_CLASSIC_MANAGER?.();
  if($('multiline-dialog').open)$('multiline-dialog').close();
  if($('lisp-dcl-dialog').open)$('lisp-dcl-dialog').close();
  

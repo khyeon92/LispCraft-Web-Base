@@ -1,4 +1,4 @@
-# LispCraft Web 1.9.57 · 개인 리습판
+# LispCraft Web 1.9.58 · 개인 리습판
 [웹캐드 열기](https://khyeon92.github.io/LispCraft-Web-Base/)
 
 별도 로그인과 서버 계산 없이 기본 도면 열기·저장·편집을 브라우저에서 합니다. 형식과 객체에 따라 지원 범위가 다릅니다.
@@ -7,3 +7,6 @@
 - 서버 전용 CA·TA·TAP·ROR·자동전개와 카카오 로그인은 없습니다. 사용자의 개인 리습은 별도로 등록할 수 있습니다.
 - 문자 번역은 로컬 기본 용어 및 직접 입력만 가능하며 외부 모델 다운로더는 사용하지 않습니다.
 - [이용약관](TERMS.html) · [NOTICE](NOTICE) · [ATTRIBUTION](ATTRIBUTION.md). 제3자 라이선스는 그대로 존중합니다.
+
+- 클래식 창: LAYER, COLOR, LINETYPE, STYLE, DIMSTYLE, BLOCK, INSERT, WBLOCK, ARRAY, UNITS, QSELECT, HATCH, BOUNDARY. 기존 하이픈 명령줄 경로 유지.
+- 지원 범위: 블록은 단순 선·호·원 및 안전한 원본 객체, 복잡한 원본 블록은 보존. 문자·치수 스타일은 지원 DXF 테이블에 기록. 기존 블록/치수의 DWG 저장은 아직 검증되지 않아 DXF를 안내합니다.
