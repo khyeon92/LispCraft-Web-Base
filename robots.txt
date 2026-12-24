@@ -1,0 +1,3 @@
+# Project-relative notice only. The robots standard is enforced at origin /robots.txt.
+User-agent: *
+Disallow: /LispCraft-Web-Base/
