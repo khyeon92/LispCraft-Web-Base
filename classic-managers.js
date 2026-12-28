@@ -90,7 +90,4 @@ keepLine('HATCH','-HATCH',['-H']);manager('HATCH',['H','BH','BHATCH'],()=>show('
 keepLine('BOUNDARY','-BOUNDARY',['-BO']);manager('BOUNDARY',['BO','BP','BPOLY'],()=>show('경계 작성',()=>{note('닫힌 평면 영역을 폴리라인 경계로 작성합니다.');button(footer,'내부점 지정',()=>{dialog.close();session=null;startCommand('-BOUNDARY');});}));
 dialog.addEventListener('cancel',e=>{e.preventDefault();dialog.close();endCommand('취소했습니다. 미확정 변경은 반영되지 않았습니다.',true);});
 window.LC_CLOSE_CLASSIC_MANAGER=()=>{if(dialog.open)dialog.close();};
-const bar=el('div',null,{class:'classic-manager-bar',role:'group','aria-label':'클래식 관리자'});
-for(const [label,op] of [['레이어','LAYER'],['블록','BLOCK'],['삽입','INSERT'],['블록 저장','WBLOCK'],['문자 스타일','STYLE'],['치수 스타일','DIMSTYLE'],['단위','UNITS'],['빠른 선택','QSELECT']]){button(bar,label,()=>{if(job||session){err('현재 명령을 먼저 종료하세요.');return;}submit('CAD:'+op);});}
-$m('ribbon').after(bar);
 })();

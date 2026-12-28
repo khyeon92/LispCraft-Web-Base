@@ -785,7 +785,7 @@ dialog{background:#282f39;color:#edf6ff;border:1px solid #586779;border-radius:6
   .drafting-band [data-square-tool] {
     box-sizing:border-box; position:relative;
   }
-  .drafting-band :is(#ribbon .tools button,#settings-group :is(button#profile,.quick-actions button))[data-square-tool] {
+  .drafting-band :is(#ribbon .tools button,#settings-group :is(button#profile,button#load,.quick-actions button))[data-square-tool] {
     display:grid; place-items:center; padding:0; margin:0; gap:0;
     inline-size:28px; min-inline-size:28px; block-size:28px; min-block-size:28px;
     font-size:0; line-height:0;
@@ -798,7 +798,7 @@ dialog{background:#282f39;color:#edf6ff;border:1px solid #586779;border-radius:6
     inline-size:16px !important; min-inline-size:16px !important; block-size:16px;
   }
   .drafting-band [data-square-tool] > i svg {display:block; width:16px; height:16px;}
-  .drafting-band :is(#ribbon .tools button,#settings-group :is(button#profile,.quick-actions button))[data-square-tool]:is(:hover,.active,[aria-pressed="true"],:focus-visible) {
+  .drafting-band :is(#ribbon .tools button,#settings-group :is(button#profile,button#load,.quick-actions button))[data-square-tool]:is(:hover,.active,[aria-pressed="true"],:focus-visible) {
     color:#f0fffd; background:var(--lc-active); border-color:#8aa8a5;
   }
   .drafting-band [data-square-tool]:focus-visible {outline:2px solid var(--lc-focus); outline-offset:-2px;}
@@ -828,7 +828,7 @@ dialog{background:#282f39;color:#edf6ff;border:1px solid #586779;border-radius:6
   }
   @media (pointer:coarse) {
     #ribbon:not([data-custom]) > .group > .tools:not(.quick) {grid-template-rows:repeat(2,40px);}
-    .drafting-band :is(#ribbon .tools button,#settings-group :is(button#profile,.quick-actions button))[data-square-tool] {
+    .drafting-band :is(#ribbon .tools button,#settings-group :is(button#profile,button#load,.quick-actions button))[data-square-tool] {
       inline-size:40px; min-inline-size:40px; block-size:40px; min-block-size:40px;
     }
   }

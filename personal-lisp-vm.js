@@ -3,8 +3,8 @@ const dclGroups=new Set(['column','row','boxed_column','boxed_row','radio_column
 const dclInputs=new Set(['edit_box','toggle','popup_list','list_box','radio_button','slider']);
 const dclRadioGroups=new Set(['radio_column','radio_row','boxed_radio_column','boxed_radio_row']);
 const dclValueTile=t=>dclInputs.has(t)||dclRadioGroups.has(t);
-const dclTiles=new Set([...dclGroups,...dclInputs,'text','button','spacer','spacer_0','spacer_1','ok_cancel','ok_only']);
-const dclAttributes=new Set(['label','key','value','is_default','is_cancel','is_enabled','height','width','fixed_width','edit_width','label_width','allow_accept','alignment','multiple_select','is_bold','tabs','tab_truncate','initial_focus','edit_limit','bcad_label','mnemonic','fixed_width_font','fixed_height','is_tab_stop','min_value','max_value','small_increment','big_increment','layout']);
+const dclTiles=new Set([...dclGroups,...dclInputs,'text','button','image','spacer','spacer_0','spacer_1','ok_cancel','ok_only']);
+const dclAttributes=new Set(['label','key','value','is_default','is_cancel','is_enabled','height','width','fixed_width','edit_width','label_width','allow_accept','alignment','multiple_select','is_bold','tabs','tab_truncate','initial_focus','edit_limit','bcad_label','mnemonic','fixed_width_font','fixed_height','color','aspect_ratio','is_tab_stop','min_value','max_value','small_increment','big_increment','layout']);
 function parseDcl(source){
  const tokens=source.replace(/^\uFEFF/,'').match(/\s+|\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|[a-z_][\w.-]*|[+-]?\d+(?:\.\d+)?|[{}=:;]|./gi)??[];
  const parts=tokens.filter(t=>!/^(?:\s|\/\/|\/\*)/.test(t));
@@ -56,7 +56,7 @@ function parseDcl(source){
    if(type==='ok_cancel'||type==='ok_only'){
     collect({type:'button',props:{key:'accept'}});
     if(type==='ok_cancel')collect({type:'button',props:{key:'cancel'}});
-   }else if(dclInputs.has(type)||type==='button'||(type==='text'||dclRadioGroups.has(type))&&props.key){
+   }else if(dclInputs.has(type)||type==='button'||type==='image'||(type==='text'||dclRadioGroups.has(type))&&props.key){
     if(!props.key||fields.has(props.key))throw Error('DCL 타일에는 고유한 key가 필요합니다.');
     fields.set(props.key,node);
    }
@@ -70,6 +70,39 @@ function parseDcl(source){
  if(!dialogs.size)throw Error('DCL에서 대화상자를 찾지 못했습니다.');
  return dialogs;
 }
+// DCL images use bounded logical pixel coordinates and draw only local vectors.
+function dclImageSize(props){
+ const width=Number(props.width??30),height=Number(props.height??(props.aspect_ratio?width*8/(16*Number(props.aspect_ratio)):8));
+ if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0||width>256||height>128)throw Error('DCL 이미지 크기 오류');
+ return {width:Math.max(1,Math.round(width*8)),height:Math.max(1,Math.round(height*16))};
+}
+function dclImageColor(n,canvas){
+ if(!Number.isInteger(n)||n< -18||n>255||n<0&& ![-2,-15,-16,-18].includes(n))throw Error('지원하지 않는 DCL 이미지 색상: '+n);
+ const theme=canvas?getComputedStyle(canvas.closest('dialog')??canvas):null;
+ if(n===-2)return '#10151b';
+ if(n===-15)return theme?.backgroundColor||'#26313d';
+ if(n===-16)return theme?.color||'#e7edf1';
+ if(n===-18)return '#c1c8cf';
+ const basic=['#000000','#ff0000','#ffff00','#00ff00','#00ffff','#0000ff','#ff00ff','#ffffff','#808080','#c0c0c0'];
+ if(n<10)return basic[n];
+ if(n>=250)return ['#333333','#505050','#696969','#828282','#bebebe','#ffffff'][n-250];
+ const hue=Math.floor((n-10)/10)*15, shade=(n-10)%10;
+ const value=[100,100,80,80,60,60,50,50,30,30][shade],sat=shade%2?50:100;
+ // HSV to CSS RGB, preserving absolute ACI line color.
+ const c=value/100*sat/100,x=c*(1-Math.abs((hue/60)%2-1)),m=value/100-c;
+ const rgb=hue<60?[c,x,0]:hue<120?[x,c,0]:hue<180?[0,c,x]:hue<240?[0,x,c]:hue<300?[x,0,c]:[c,0,x];
+ return 'rgb('+rgb.map(v=>Math.round((v+m)*255)).join(',')+')';
+}
+function drawDclImage(canvas,model,props){
+ const ctx=canvas.getContext('2d');
+ ctx.fillStyle=dclImageColor(Number(props.color??-15),canvas);
+ ctx.fillRect(0,0,canvas.width,canvas.height);
+ for(const op of model?.ops??[]){
+  const [type,x,y,a,b,color]=op;
+  if(type==='fill'){ctx.fillStyle=dclImageColor(color,canvas);ctx.fillRect(x,y,a,b);}
+  else{ctx.strokeStyle=dclImageColor(color,canvas);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+.5,y+.5);ctx.lineTo(a+.5,b+.5);if(x===a&&y===b){ctx.fillStyle=ctx.strokeStyle;ctx.fillRect(x,y,1,1);}else ctx.stroke();}
+ }
+}
 class LispDialogs{
  constructor(files,vm,parseExpression){this.files=files;this.vm=vm;this.parseExpression=parseExpression;this.loaded=new Map();this.next=1;this.active=null;}
  load(path){
@@ -82,8 +115,12 @@ class LispDialogs{
   if(action||position)throw Error('DCL 기본 콜백과 시작 위치 지정은 지원하지 않습니다.');
   const dialog=this.loaded.get(id)?.get(key);
   if(!dialog){this.active=null;return null;}
-  this.active={dialog,values:new Map(),lists:new Map(),actions:new Map(),disabled:new Set(),focus:dialog.props.initial_focus??null,selectText:false,status:null};
-  for(const [k,item] of dialog.fields)this.active.values.set(k,item.props.value??(['toggle','popup_list','radio_button','slider'].includes(item.type)?'0':''));
+  this.active={dialog,values:new Map(),lists:new Map(),actions:new Map(),images:new Map(),imageKey:null,disabled:new Set(),focus:dialog.props.initial_focus??null,selectText:false,status:null};
+  let imagePixels=0;
+  for(const [k,item] of dialog.fields){
+   this.active.values.set(k,item.props.value??(['toggle','popup_list','radio_button','slider'].includes(item.type)?'0':''));
+   if(item.type==='image'){const size=dclImageSize(item.props);imagePixels+=size.width*size.height;if(imagePixels>4194304)throw Error('DCL 이미지 총 크기 한도 초과');dclImageColor(Number(item.props.color??-15));this.active.images.set(k,{...size,ops:[]});}
+  }
   for(const [k,members] of dialog.radioGroups??[]){const v=this.active.values.get(k);const selected=members.includes(v)?v:members.find(m=>this.active.values.get(m)==='1')??members[0];this.active.values.set(k,selected);for(const m of members)this.active.values.set(m,m===selected?'1':'0');}
   return Symbol.for('T');
  }
@@ -109,6 +146,17 @@ class LispDialogs{
   if(tile.type!=='button'&&!dclValueTile(tile.type))throw Error('DCL 콜백 미지원 타일: '+key);
   s.actions.set(key,this.parseExpression(expr));return Symbol.for('T');
  }
+ image(key){const model=this.state().images.get(key);if(!model)throw Error('DCL 이미지 타일이 없습니다: '+key);return model;}
+ startImage(key){const s=this.state();this.image(key);if(s.imageKey!==null)throw Error('먼저 end_image를 호출하세요.');s.imageKey=key;return key;}
+ endImage(){const s=this.state();const key=s.imageKey;if(key===null)throw Error('먼저 start_image를 호출하세요.');s.imageKey=null;return key;}
+ imageOp(type,x,y,a,b,color){
+  const s=this.state(),image=this.image(s.imageKey);
+  if(![x,y,a,b].every(v=>Number.isInteger(v)&&Math.abs(v)<=1000000)||type==='fill'&&(a<0||b<0))throw Error('DCL 이미지 좌표/크기 오류');
+  dclImageColor(color);
+  if(type==='fill'&&x<=0&&y<=0&&x+a>=image.width&&y+b>=image.height)image.ops.length=0;
+  if(image.ops.length>=50000)throw Error('DCL 이미지 그리기 한도 초과');
+  image.ops.push([type,x,y,a,b,color]);return null;
+ }
  startList(key,op=3){
   const s=this.state();if(!['popup_list','list_box'].includes(s.dialog.fields.get(key)?.type)||op!==3)throw Error('DCL 목록은 목록 전체 채우기만 지원합니다.');
   s.listKey=key;s.lists.set(key,[]);return null;
@@ -126,10 +174,11 @@ class LispDialogs{
    let response;
    try{response=this.vm.b.input('dialog',s.dialog.props.label||'LISP 대화상자');}
    catch(error){
-    if(error.kind==='dialog')error.dialog={root:s.dialog,values:s.values,lists:s.lists,actions:new Set(s.actions.keys()),disabled:s.disabled,focus:s.focus,selectText:s.selectText};
+    if(error.kind==='dialog')error.dialog={root:s.dialog,values:s.values,lists:s.lists,images:s.images,actions:new Set(s.actions.keys()),disabled:s.disabled,focus:s.focus,selectText:s.selectText};
     throw error;
    }
-   const {key,values,event='button'}=response,tile=s.dialog.fields.get(key);
+   const {key,values,event='button',focusKey}=response,tile=s.dialog.fields.get(key);
+   if(event==='change'&&typeof focusKey==='string'&&s.dialog.fields.has(focusKey)){s.focus=focusKey;s.selectText=false;}
    if(key!==null&&(event==='change'?!dclValueTile(tile?.type):tile?.type!=='button'))throw Error('잘못된 DCL 입력');
    for(const [k,v] of Object.entries(values))if(dclValueTile(s.dialog.fields.get(k)?.type))this.set(k,v);
    const action=s.actions.get(key);
@@ -615,6 +664,10 @@ class Lisp{
    DONE_DIALOG:status=>dcl.done(status),UNLOAD_DIALOG:id=>{dcl.loaded.delete(id);return null;},
    MODE_TILE:(key,mode)=>dcl.mode(key,mode),GET_TILE:key=>dcl.get(key),SET_TILE:(k,v)=>dcl.set(k,v),ACTION_TILE:(k,v)=>dcl.action(k,v),
    START_LIST:(k,op)=>dcl.startList(k,op),ADD_LIST:v=>dcl.addList(v),END_LIST:()=>dcl.endList(),
+   DIMX_TILE:key=>dcl.image(key).width,DIMY_TILE:key=>dcl.image(key).height,
+   START_IMAGE:key=>dcl.startImage(key),END_IMAGE:()=>dcl.endImage(),
+   FILL_IMAGE:(x,y,w,h,color)=>dcl.imageOp('fill',x,y,w,h,color),
+   VECTOR_IMAGE:(x,y,x2,y2,color)=>dcl.imageOp('vector',x,y,x2,y2,color),
    ALERT:s=>{if(typeof s!=='string')throw Error('ALERT에는 문자열이 필요합니다.');bridge.input('alert',s);return null;},
    PROMPT:s=>{bridge.logs.push(s);return null},PRINC:s=>{if(s!=null)bridge.logs.push(String(s));return s??null},
    GRREAD:(track=null,flags=0,cursor=0)=>{
@@ -849,7 +902,7 @@ class Bridge{
   const name=cdr(row.find(x=>car(x)===2)),t=String(table).toUpperCase(),id=[...this.tableObjects].find(([,r])=>r.t===t&&r.name===name)?.[0]??-(this.tableObjects.size+1);
   this.tableObjects.set(id,{t,name});return id;
  }
- variable(k){k=(name(k)??String(k)).toUpperCase();if(this.styleState&&(k==='DIMSTYLE'||k==='TEXTSTYLE'||Object.hasOwn(this.styleState.settings,k)))return k==='DIMSTYLE'?this.styleState.active:k==='TEXTSTYLE'?this.styleState.activeText:this.styleState.settings[k];if(!Object.hasOwn(this.variables,k))throw Error('미지원 시스템 변수: '+k);return this.variables[k];}
+ variable(k){k=(name(k)??String(k)).toUpperCase();if(k==='PROGRAM')return 'LISPCRAFT_WEB';if(this.styleState&&(k==='DIMSTYLE'||k==='TEXTSTYLE'||Object.hasOwn(this.styleState.settings,k)))return k==='DIMSTYLE'?this.styleState.active:k==='TEXTSTYLE'?this.styleState.activeText:this.styleState.settings[k];if(!Object.hasOwn(this.variables,k))throw Error('미지원 시스템 변수: '+k);return this.variables[k];}
  setVariable(k,v){
   k=(name(k)??String(k)).toUpperCase();
   if(k==='DIMTXSTY'||Object.hasOwn(drawingDimFields,k)){
@@ -1771,14 +1824,22 @@ function initPersonalAppload(){
 }
 function openLispDialog(need){
  const d=$('lisp-dcl-dialog'),body=$('lisp-dcl-body'),form=$('lisp-dcl-form');
- const {root,values,lists,actions,disabled,focus,selectText}=need.dialog,fields=new Map(),focusTargets=new Map();
- const finish=(key,event='button')=>{const result=Object.fromEntries([...fields].map(([id,read])=>[id,read()]));d.close();answer({key,values:result,event});};
+ const {root,values,lists,images,actions,disabled,focus,selectText}=need.dialog,fields=new Map(),focusTargets=new Map();
+ let nextFocus=null;
+ const finish=(key,event='button')=>{const result=Object.fromEntries([...fields].map(([id,read])=>[id,read()]));d.close();answer({key,values:result,event,...(event==='change'&&nextFocus?{focusKey:nextFocus}:{})});};
  const button=(key,label,locked=false)=>{const el=document.createElement('button');el.type='button';el.textContent=label;el.disabled=locked;el.onclick=()=>finish(key);return el;};
- let accept=null,cancelKey=null,radioGroup=0;
+ let accept=null,cancelKey=null,radioGroup=0;const imageCanvases=[];
  const draw=(node,groupName,groupKey)=>{
   const {type,props,children}=node,{key,label}=props;
   if(type==='ok_cancel'||type==='ok_only'){accept='accept';const row=document.createElement('div');row.className='dcl-row';row.append(button('accept','확인'));if(type==='ok_cancel'){cancelKey='cancel';row.append(button('cancel','취소'));}return row;}
-  if(type==='button'){const locked=props.is_enabled==='false'||disabled?.has(key);if(!locked&&props.is_default==='true')accept=key;if(!locked&&props.is_cancel==='true')cancelKey=key;const el=button(key,label??key,locked);focusTargets.set(key,el);return el;}
+  if(type==='button'){const locked=props.is_enabled==='false'||disabled?.has(key);if(!locked&&props.is_default==='true')accept=key;if(!locked&&props.is_cancel==='true')cancelKey=key;const el=button(key,label??key,locked);el.dataset.dclKey=key;focusTargets.set(key,el);return el;}
+  if(type==='image'){
+   const model=images?.get(key)??dclImageSize(props),canvas=document.createElement('canvas');
+   canvas.className='dcl-image';canvas.dataset.dclKey=key;canvas.width=model.width;canvas.height=model.height;
+   canvas.setAttribute('role','img');canvas.setAttribute('aria-label',label??'DCL 이미지 미리보기');
+   canvas.style.cssText='display:block;max-width:100%;height:auto;object-fit:contain;box-sizing:border-box';
+   imageCanvases.push([canvas,model,props]);return canvas;
+  }
   if(dclInputs.has(type)){
    const el=document.createElement('label'),input=document.createElement(['popup_list','list_box'].includes(type)?'select':'input'),title=document.createElement('span');title.textContent=label??props.bcad_label??key;el.dataset.dclKey=key;el.append(title,input);input.disabled=props.is_enabled==='false'||disabled?.has(key);focusTargets.set(key,input);
    if(type==='slider'){input.type='range';const min=Number(props.min_value??0),max=Number(props.max_value??100),step=Number(props.small_increment??1);if(![min,max,step].every(Number.isFinite)||max<min||step<=0)throw Error('DCL 슬라이더 범위 오류');input.min=min;input.max=max;input.step=step;input.value=values.get(key)??String(min);const output=document.createElement('output');output.textContent=input.value;input.oninput=()=>{output.textContent=input.value;};el.append(output);fields.set(key,()=>input.value);}
@@ -1789,7 +1850,7 @@ function openLispDialog(need){
    if(type==='edit_box'&&props.allow_accept==='false')input.dataset.dclNoAccept='1';
    if(props.is_tab_stop==='false')input.tabIndex=-1;
    if(props.edit_width&&type==='edit_box'){const w=Number(props.edit_width);if(w>0&&w<300)input.style.width=w+'ch';}
-   if(actions?.has(key))input.onchange=()=>finish(key,'change');else if(type==='radio_button'&&groupKey&&actions?.has(groupKey))input.onchange=()=>finish(groupKey,'change');
+   if(actions?.has(key))input.onchange=()=>{if(images?.size&&!nextFocus)nextFocus=key;finish(key,'change');};else if(type==='radio_button'&&groupKey&&actions?.has(groupKey))input.onchange=()=>finish(groupKey,'change');
    return el;
   }
   if(type==='text'||type.startsWith('spacer')){const el=document.createElement('div');el.textContent=type==='text'?((key?values.get(key):null)||label||props.value||''):'\u00a0';if(type==='spacer_0'){el.style.lineHeight='0';el.style.minHeight='0';}return el;}
@@ -1798,8 +1859,16 @@ function openLispDialog(need){
  };
  $('lisp-dcl-title').textContent=need.prompt;body.replaceChildren(...root.children.map(n=>draw(n)));
  form.onsubmit=event=>{event.preventDefault();if(accept!==null)finish(accept);};
- form.onkeydown=event=>{if(event.key==='Enter'&&event.target.matches('input[type=text]')){event.preventDefault();if(!event.target.dataset.dclNoAccept&&accept!==null)finish(accept);}};
+ form.onpointerdown=event=>{nextFocus=event.target.closest('[data-dcl-key]')?.dataset.dclKey??null;};
+ form.onkeydown=event=>{
+  if(event.key==='Tab'&&images?.size){
+   const order=[...focusTargets].filter(([,el])=>!el.disabled&&el.tabIndex!==-1),index=order.findIndex(([,el])=>el===event.target);
+   nextFocus=index>=0?order[(index+(event.shiftKey?-1:1)+order.length)%order.length]?.[0]??null:null;
+  }
+  if(event.key==='Enter'&&event.target.matches('input[type=text]')){event.preventDefault();if(!event.target.dataset.dclNoAccept&&accept!==null)finish(accept);}
+ };
  d.oncancel=event=>{event.preventDefault();finish(cancelKey);};d.showModal();
+ for(const [canvas,model,props] of imageCanvases)drawDclImage(canvas,model,props);
  const target=focusTargets.get(focus);if(target&&!target.disabled){target.focus();if(selectText&&target.matches('input[type=text]'))target.select();}
 }
 

@@ -3527,7 +3527,7 @@ async function saveOriginalDrawing(){
  }finally{originalSaveBusy=false;}
 }
 let blockSave=null;
-let dwgRequest=0,preparedDwg=null;
+let dwgRequest=0,preparedDwg=null,preparedDxf=null;
 const dwgOptions=new Map([['dwg2000',1015],['dwg2004',1018],['dwg2007',1021],['dwg2010',1024],['dwg2013',1027],['dwg2018',1032]]);
 const dwgWritableTypes=new Set(['LINE','ARC','CIRCLE','LWPOLYLINE','POINT','TEXT']);
 const fullImportedSave=()=>Boolean(meta&&!blockSave?.portable);
@@ -3567,9 +3567,18 @@ function setSaveReady(ready){
  $('save-location').disabled=$('save-download').disabled=!ready;
 }
 async function updateSaveFormat(){
- const request=++dwgRequest;preparedDwg=null;
+ const request=++dwgRequest;preparedDwg=null;preparedDxf=null;
  const result=$('save-result'),version=dwgOptions.get($('save-version').value);
- if(!version){setSaveReady(true);result.textContent='';return;}
+ if(!version){
+  const target=Number($('save-version').value);
+  if(!fullImportedSave()||target===meta.version){setSaveReady(true);result.textContent='';return;}
+  setSaveReady(false);
+  try{
+   preparedDxf=convertPreservedDxfCopy(saveEnvelope(meta,model,lineTypeScale,documentStyles,referenceNotes),target);
+   setSaveReady(true);result.textContent=dxfYears.get(target)+' DXF · 원본 기록 및 버전 재열기 검사 완료';
+  }catch(error){result.textContent=error.message;}
+  return;
+ }
  const label=dxfYears.get(version)+' DWG';
  setSaveReady(false);
  result.textContent=label+'를 만들고 다시 읽어 확인하는 중입니다.';
@@ -3599,7 +3608,7 @@ function openSaveDialog(block=null){
  $('save-title').textContent=lcUi(block?'도면 블록 사본 저장':'도면 사본 저장');
  $('save-block-filename').hidden=!block;
  if(block)$('save-name').value=filename+'-블록';
- const locked=fullImportedSave(),select=$('save-version'),versions=locked?[meta.version]:dxfSaveVersions;
+ const locked=fullImportedSave(),select=$('save-version'),versions=locked?[...new Set([...dxfSaveVersions,meta.version])]:dxfSaveVersions;
  const scope=$('save-scope');scope.hidden=!block?.base;
  if(block?.base)scope.textContent='객체 '+block.entities.length+'개 · 새 원점 '+pp(block.base)+(block.portable?' · 선택 가능한 객체만 포함':'');
  select.replaceChildren(...versions.map(version=>{
@@ -3617,9 +3626,9 @@ function openSaveDialog(block=null){
  const safeDxf=(nonAsciiLayer||unicodeText)?1024:fixedExt?1021:hasRgb?1018:versions[0];
  const safeDwg=(nonAsciiLayer||unicodeText)?'dwg2010':fixedExt?'dwg2007':hasRgb?'dwg2004':'dwg2000';
  select.value=locked?String(meta.version):(defaultSaveFormat==='dwg'?safeDwg:String(safeDxf));
- select.disabled=locked;
- dwgRequest++;preparedDwg=null;setSaveReady(true);
- $('save-result').textContent=locked?lcUi(meta.workingUnit===4?'좌표는 그대로 두고 DXF 사본의 단위를 mm로 저장합니다.':meta.workingUnit===1?'인치 단위를 유지해 DXF 사본으로 저장합니다.':'불러온 전체 도면은 원본 DXF 버전으로 저장됩니다.'):'';
+ select.disabled=false;
+ dwgRequest++;preparedDwg=null;preparedDxf=null;setSaveReady(true);
+ $('save-result').textContent=locked?lcUi(meta.workingUnit===4?'좌표는 그대로 두고 DXF 사본의 단위를 mm로 저장합니다.':meta.workingUnit===1?'인치 단위를 유지해 DXF 사본으로 저장합니다.':'기본값은 원본 DXF 버전입니다. 다른 버전은 전체 기록을 확인한 후 저장할 수 있습니다.'):'';
  $('save-dialog').showModal();
  if(!locked&&dwgOptions.has(select.value))void updateSaveFormat();
 }
@@ -3629,19 +3638,19 @@ function initSaveDialog(){
  $('save-close').onclick=()=>$('save-dialog').close();
  $('save-location').hidden=typeof window.showSaveFilePicker!=='function';
  $('save-version').onchange=updateSaveFormat;
- $('save-dialog').onclose=()=>{dwgRequest++;preparedDwg=null;};
+ $('save-dialog').onclose=()=>{dwgRequest++;preparedDwg=null;preparedDxf=null;};
  async function save(chooseLocation){
   let writer;
   const location=$('save-location'),download=$('save-download'),result=$('save-result');
   try{
    const format=$('save-version').value,dwg=dwgOptions.has(format),version=Number(format);
-   if(dwg&&!preparedDwg)return;
+   if(dwg&&!preparedDwg||fullImportedSave()&&!dwg&&version!==meta.version&&!preparedDxf)return;
    location.disabled=download.disabled=true;
    $('save-version').disabled=true;
    const ext=dwg?'.dwg':'.dxf',mime=dwg?'image/vnd.dwg':'application/dxf',label=dwg?'DWG':'DXF';
    const outputName=blockSave?$('save-name').value.trim().replace(/\.(dwg|dxf)$/i,''):filename+(meta?'-편집본':'');
    if(!outputName||blockSave&&/[\x00-\x1f<>/\\:"|?*]/.test(outputName))throw Error('유효한 파일 이름을 입력하세요.');
-   const data=dwg?preparedDwg:fullImportedSave()?saveEnvelope(meta,model,lineTypeScale,documentStyles,referenceNotes):
+   const data=dwg?preparedDwg:fullImportedSave()?(version===meta.version?saveEnvelope(meta,model,lineTypeScale,documentStyles,referenceNotes):convertPreservedDxfCopy(saveEnvelope(meta,model,lineTypeScale,documentStyles,referenceNotes),version)):
     dxfWrite(blockSave?.entities??model,lineTypeScale,version,blockSave?.styles??documentStyles);
    const suggestedName=outputName+ext,blob=new Blob([data],{type:mime});
    if(chooseLocation){
@@ -3660,7 +3669,7 @@ function initSaveDialog(){
   }catch(error){
    if(writer)try{await writer.abort();}catch{}
    if(error.name!=='AbortError')result.textContent=error.message;
-  }finally{$('save-version').disabled=fullImportedSave();setSaveReady(!dwgOptions.has($('save-version').value)||Boolean(preparedDwg));}
+  }finally{$('save-version').disabled=false;const value=$('save-version').value;setSaveReady(dwgOptions.has(value)?Boolean(preparedDwg):!fullImportedSave()||Number(value)===meta.version||Boolean(preparedDxf));}
  }
  $('save-location').onclick=()=>save(true);
  $('save-download').onclick=()=>save(false);

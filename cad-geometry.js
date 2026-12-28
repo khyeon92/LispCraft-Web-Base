@@ -1998,6 +1998,39 @@ function saveEnvelope(env,data,lineTypeScale=env.lineTypeScale,styles=null,refer
  if(env.legacy)return Uint8Array.from(s,c=>{if(c.charCodeAt(0)>255)throw Error('새 문자열을 기존 DXF 코드페이지로 저장할 수 없습니다.');return c.charCodeAt(0)});
  return s;
 }
+// A whole imported DXF may only change version when the supported writer can
+// reconstruct every original group and every target group round-trips back.
+// Unknown records, referenced blocks/attributes, metadata and custom tables
+// are never discarded merely because they are absent from the editable model.
+function downgradeStyles(env){
+ const styles=importedDrawingStyles(env);
+ if(!styles)return null;
+ styles.layers=Object.fromEntries(Object.entries(env.layerNames).map(([key,row])=>[row.name,env.layers[key]]));
+ styles.appids=(env.lispSymbolTables.APPID??[]).map(row=>row.find(([code])=>code===2)?.[1]).filter(n=>n&&n.toUpperCase()!=='ACAD');
+ return styles;
+}
+function sameDrawingGroups(a,b){
+ return a.length===b.length&&a.every(([code,value],i)=>code===b[i][0]&&value===b[i][1]);
+}
+function convertPreservedDxfCopy(source,version){
+ const opts={selectPreservedText:true},env=readEnvelope(source,opts);
+ if(version===env.version)return source;
+ if(!dxfSaveVersions.includes(version)||!dxfSaveVersions.includes(env.version))
+  throw Error('지원하지 않는 DXF 버전입니다. 원본 버전으로 저장하세요.');
+ if(env.declaredUnit!==4||env.viewUnit||env.legacy||env.data.length!==env.entries.length||env.data.some(e=>e.unhandledXdata?.length))
+  throw Error('전체 도면의 단위·객체·참조를 그대로 유지할 수 없어 버전 변경을 중단했습니다. 원본 버전 또는 WBLOCK 선택 사본을 사용하세요.');
+ if(version<1024&&env.p.some(([code])=>code===440))
+  throw Error('투명도가 포함되어 있습니다. 2010 DXF 이상으로 저장하세요.');
+ const styles=downgradeStyles(env);
+ const rebuilt=readEnvelope(dxfWrite(env.data,env.lineTypeScale,env.version,styles),opts);
+ if(!sameDrawingGroups(env.p,rebuilt.p))
+  throw Error('전체 도면의 블록·속성·설정 등 원본 기록을 완전히 재현하지 못해 버전 변경을 중단했습니다. 원본 버전 또는 WBLOCK 선택 사본을 사용하세요.');
+ const output=dxfWrite(env.data,env.lineTypeScale,version,styles),after=readEnvelope(output,opts);
+ if(after.version!==version||after.data.length!==after.entries.length||
+    !sameDrawingGroups(env.p,readEnvelope(dxfWrite(after.data,after.lineTypeScale,env.version,downgradeStyles(after)),opts).p))
+  throw Error('버전 변경 후 다시 읽었을 때 원본 기록이 달라져 저장하지 않았습니다. 원본 버전으로 저장하세요.');
+ return output;
+}
 function reliefConcern(meta,model){
  const concern=new Set((meta?.opaque??[]).filter(x=>x!=='CIRCLE'));
  if(model.some(e=>e.type==='LWPOLYLINE'))concern.add('LWPOLYLINE');
