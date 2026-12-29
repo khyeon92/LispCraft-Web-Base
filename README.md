@@ -1,4 +1,4 @@
-# LispCraft Web 1.9.60 · 개인 리습판
+# LispCraft Web 1.9.61 · 개인 리습판
 [웹캐드 열기](https://khyeon92.github.io/LispCraft-Web-Base/)
 
 별도 로그인과 서버 계산 없이 기본 도면 열기·저장·편집을 브라우저에서 합니다. 형식과 객체에 따라 지원 범위가 다릅니다.
@@ -17,3 +17,5 @@
 
 
 DWG 1.9.60: optional local ACadSharp 3.8.67 / .NET WASM fallback only after the existing preservation guard. Maximum fallback input 8 MiB, no server-side upload; same-origin static runtime downloads on demand. No fallback for unsafe conversion or DWG write. Licenses: acadsharp/licenses/.
+
+- 1.9.61: 기능별 분리 자산, 순서 보존 병렬 로드. 기존 도면 처리와 개인 리습 기능은 그대로 유지합니다.

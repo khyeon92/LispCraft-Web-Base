@@ -1,5 +1,5 @@
-/* LispCraft local classic CAD managers. Uses existing geometry/style transactions. */
-'use strict';
+"use strict";
+
 (()=>{
 const $m=id=>document.getElementById(id),dialog=document.createElement('dialog');
 dialog.id='classic-manager';dialog.className='classic-manager';dialog.setAttribute('aria-labelledby','classic-manager-title');
