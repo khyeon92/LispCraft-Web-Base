@@ -1,4 +1,4 @@
-# LispCraft Web 1.9.59 · 개인 리습판
+# LispCraft Web 1.9.60 · 개인 리습판
 [웹캐드 열기](https://khyeon92.github.io/LispCraft-Web-Base/)
 
 별도 로그인과 서버 계산 없이 기본 도면 열기·저장·편집을 브라우저에서 합니다. 형식과 객체에 따라 지원 범위가 다릅니다.
@@ -14,3 +14,6 @@
 
 - DCL 이미지 미리보기: image, dimx_tile/dimy_tile, start_image/end_image, fill_image/vector_image 지원. 미지원 네이티브 API는 기존처럼 실행하지 않습니다. APPLOAD 아이콘을 표시하고 클래식 관리창은 명령 입력으로 실행합니다.
 - 가져온 DXF의 다른 버전 저장은 원본 전체 기록의 보존 및 다시 열기 검사를 통과한 경우에만 허용합니다. 검사를 통과하지 못하면 원본 버전 또는 WBLOCK 선택 사본 저장을 안내합니다.
+
+
+DWG 1.9.60: optional local ACadSharp 3.8.67 / .NET WASM fallback only after the existing preservation guard. Maximum fallback input 8 MiB, no server-side upload; same-origin static runtime downloads on demand. No fallback for unsafe conversion or DWG write. Licenses: acadsharp/licenses/.

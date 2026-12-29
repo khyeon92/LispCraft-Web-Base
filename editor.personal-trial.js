@@ -5496,7 +5496,7 @@ function drawingTabCanChange(){if(originalSaveBusy||session||job||drag||document
  }return true;}
 function changeDrawingTab(key){
  if(key===activeDrawingTab||!drawingTabs.has(key)||!drawingTabCanChange())return;
- rememberDrawingTab();++openRequest;activeDrawingTab=key;restoreDrawingTab(drawingTabs.get(key));queueDrawingRecovery(true);
+ rememberDrawingTab();cancelDrawingOpen();activeDrawingTab=key;restoreDrawingTab(drawingTabs.get(key));queueDrawingRecovery(true);
 }
 function allocateDrawingTab(){
  if(drawingTabs.size>=drawingTabLimit){msg('한 창에 도면을 최대 '+drawingTabLimit+'개 열 수 있습니다. 사용할 도면을 저장하고 닫아 주세요.');return null;}
@@ -5506,7 +5506,7 @@ function allocateDrawingTab(){
 }
 function freshDrawingTab(){
  if(!drawingTabCanChange()||!allocateDrawingTab())return;
- ++openRequest;
+ cancelDrawingOpen();
  commandTranscript.length=0;commandInputs.length=0;inputHistoryAt=0;cmd.value='';cmd.dispatchEvent(new Event('command-submit'));
  reset([],'LispCraft-새도면');selectTool('SEL');msg('같은 창에 새 도면을 열었습니다.');render();
  queueDrawingRecovery(true);
@@ -5517,7 +5517,7 @@ function closeDrawingTab(key){
  if(unsaved&&!confirm('저장하지 않은 이 도면을 닫을까요?'))return;
  if(!current){drawingTabs.delete(key);drawDrawingTabs();queueDrawingRecovery(true);return;}
  const keys=[...drawingTabs.keys()],i=keys.indexOf(key),next=keys[i+1]??keys[i-1];
- drawingTabs.delete(key);++openRequest;
+ drawingTabs.delete(key);cancelDrawingOpen();
  if(next){activeDrawingTab=next;restoreDrawingTab(drawingTabs.get(next));}
  else{
   activeDrawingTab='tab-'+nextDrawingTab++;drawingTabs.set(activeDrawingTab,{label:lcUi('새 도면')});
@@ -5648,7 +5648,8 @@ $('drawing-folder').onclick=async()=>{
   renderDrawingLabel();
  }catch(error){if(error.name!=='AbortError'&&origin===drawingOrigin)err('도면 폴더를 확인하지 못했습니다.');}
 };
-let openRequest=0;
+let openRequest=0,openDrawingAbort=null;
+function cancelDrawingOpen(){openDrawingAbort?.abort();openDrawingAbort=null;return ++openRequest;}
 $('new').onclick=freshDrawingTab;
 $('open').onclick=async()=>{
  if(typeof window.showOpenFilePicker!=='function'){$('dxf').click();return;}
@@ -5710,14 +5711,15 @@ function chooseImportedInchUnit(evidence){
  });
 }
 async function openDrawing(file,handle=null){
- const request=++openRequest,dwg=/\.dwg$/i.test(file.name);
+ const request=cancelDrawingOpen(),dwg=/\.dwg$/i.test(file.name);
+ openDrawingAbort=new AbortController();const signal=openDrawingAbort.signal;
  err('');
  try{
   if(!dwg&&!/\.dxf$/i.test(file.name))throw Error('도면 파일(.dxf 또는 .dwg)을 선택하세요.');
   checkDrawingInputSize(file.size,dwg?'dwg':'dxf');
   if(dwg)msg('DWG 파일을 브라우저에서 읽는 중입니다.');
   const bytes=await file.arrayBuffer(),dwgVersion=dwg?Number(new TextDecoder().decode(bytes.slice(2,6))):null;
-  const options={selectPreservedText:true,allowUnitPreview:true,allowInchEdit:true};
+  const options={selectPreservedText:true,allowUnitPreview:true,allowInchEdit:true,signal};
   const drawing=dwg?await readDwg(bytes,options):readEnvelope(bytes,options);
   if(request!==openRequest)return;
   if(drawing.declaredUnit===1){
@@ -5735,7 +5737,7 @@ async function openDrawing(file,handle=null){
   drawingOrigin={handle:dwg||!fingerprint?null:handle,format:dwg?'dwg':'dxf',version:dwg?dwgVersion:drawing.version,fingerprint,name:file.name,sourceHandle:handle,displayPath:file.webkitRelativePath?.split('/').slice(0,-1).join(' / ')||''};
   renderDrawingLabel();
   msg((dwg?'DWG':'DXF')+'를 열었습니다. '+(drawing.viewUnit?drawing.viewUnit+' 단위를 유지한 읽기 전용 보기입니다. ':drawingOrigin.handle?'저장 시 권한을 확인한 뒤 원본 DXF에 씁니다.':'원본은 보존하고 사본으로 저장합니다.')+ (drawing.workingUnit===4?'좌표를 변경하지 않고 mm로 작업합니다. ':drawing.workingUnit===1?'좌표를 변경하지 않고 인치로 작업합니다. ':'')+importedPreviewLabel(drawing));
- }catch(error){if(request===openRequest){if(dwg)msg('DWG 열기를 중단했습니다.');err(error.message);}}
+ }catch(error){if(request===openRequest){if(dwg)msg('DWG 열기를 중단했습니다.');err(error.message);}}finally{if(request===openRequest)openDrawingAbort=null;}
 }
 const workArea=$('work'),drawingDrop=$('drawing-drop');
 function dragHasFiles(e){return Array.from(e.dataTransfer?.types??[]).includes('Files');}

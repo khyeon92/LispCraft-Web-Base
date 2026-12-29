@@ -1219,33 +1219,55 @@ function visiblePreservedMtext(text){
   return '';
  }).replace(/%%([dpc%])/gi,(_,key)=>({d:'°',p:'±',c:'⌀','%':'%'}[key.toLowerCase()]));
 }
-async function readDwg(input,{allowUnitPreview=false,allowInchEdit=false}={}){
+// Preserve the primary engine. Only its explicit entity-preservation guard may
+// trigger the local, independently checked alternate reader (<= 8 MiB).
+const alternateDwgMax=8*1024*1024;
+const alternateDwgGuard='Parse error: 원본 DWG와 변환본 사이에 객체 종류 또는 수 차이가 있습니다.';
+async function readDwg(input,{allowUnitPreview=false,allowInchEdit=false,signal}={}){
  const signature=new TextDecoder().decode(input.slice(0,6));
  if(!/^AC(?:1015|1018|1021|1024|1027|1032)$/.test(signature)||input.byteLength<64)throw Error('올바른 DWG 파일이 필요합니다. 지원 버전은 2000~2018 DWG입니다.');
- const {drawing}=await convertDwg(input,false);
+ checkDrawingInputSize(input.byteLength,'dwg');
+ const retry=input.byteLength<=alternateDwgMax?input.slice(0):null;
+ let drawing;
+ try{({drawing}=await convertDwg(input,false,{signal}));}
+ catch(error){
+  if(signal?.aborted||!retry||error.message!==alternateDwgGuard)throw error;
+  try{({drawing}=await runDwgWorker(retry,false,new URL('./acadsharp/fallback-worker.js?v=fd1eeee4b1bc',document.baseURI),{signal,module:true}));}
+  catch(e){if(signal?.aborted)throw e;throw error;}
+ }
  return readEnvelope(drawing,{selectPreservedText:true,allowUnitPreview,allowInchEdit});
 }
-function convertDwg(input,write){
+function convertDwg(input,write,{signal}={}){
  if(!write)checkDrawingInputSize(input.byteLength,'dwg');
  else if(input.byteLength>drawingInterchangeMax)throw Error('DWG 저장을 위한 중간 DXF가 64 MiB를 초과합니다. 도면을 나눠서 저장해 주세요.');
- const script=new URL('./dwg-worker.080893c3408c.js',document.baseURI);
+ return runDwgWorker(input,write,new URL('./dwg-worker.080893c3408c.js',document.baseURI),{signal});
+}
+function runDwgWorker(input,write,script,{signal,module=false}={}){
  return new Promise((resolve,reject)=>{
-  let worker,timer;
+  let worker,timer,settled=false;
   function finish(){
+   if(settled)return false;
+   settled=true;
    if(timer)clearTimeout(timer);
+   signal?.removeEventListener('abort',cancel);
    worker?.terminate();
+   return true;
   }
+  function cancel(){if(finish())reject(new DOMException('도면 열기가 취소되었습니다.','AbortError'));}
+  if(signal?.aborted){cancel();return;}
   try{
-   worker=new Worker(script);
-   timer=setTimeout(()=>{finish();reject(Error('DWG 변환이 120초 안에 끝나지 않았습니다.'));},120000);
+   worker=module?new Worker(script,{type:'module'}):new Worker(script);
+   signal?.addEventListener('abort',cancel,{once:true});
+   timer=setTimeout(()=>{if(finish())reject(Error('DWG 변환이 120초 안에 끝나지 않았습니다.'));},120000);
    worker.onmessage=({data})=>{
-    finish();
-    if(data.error){reject(Error(data.error));return;}
+    if(!finish())return;
+    if(data?.error){reject(Error(data.error));return;}
+    if(!(data?.drawing instanceof ArrayBuffer)){reject(Error('DWG 변환 결과가 올바르지 않습니다.'));return;}
     resolve(data);
    };
-   worker.onerror=()=>{finish();reject(Error('브라우저에서 DWG 변환 엔진을 실행할 수 없습니다.'));};
+   worker.onerror=()=>{if(finish())reject(Error('브라우저에서 DWG 변환 엔진을 실행할 수 없습니다.'));};
    worker.postMessage({input,write},[input]);
-  }catch(error){finish();reject(error);}
+  }catch(error){if(finish())reject(error);}
  });
 }
 // Compare explicit units against model-space linear dimension geometry.
